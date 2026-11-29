@@ -295,14 +295,14 @@ function setNav(t){document.querySelectorAll('#nav button').forEach(b=>b.classLi
 function premFrame(f){try{const d=f.contentDocument;if(!d||!d.head||d.getElementById('pfx'))return;const st=d.createElement('style');st.id='pfx';st.textContent='@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes rpl{to{transform:scale(3.6);opacity:0}}@keyframes gShift{to{background-position:260% 0}}@keyframes bdPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes ring{0%,100%{box-shadow:0 0 0 0 #F2B70566}60%{box-shadow:0 0 0 8px #F2B70500}}.btn{position:relative;overflow:hidden}.rpl{position:absolute;border-radius:50%;width:90px;height:90px;margin:-45px 0 0 -45px;background:radial-gradient(circle,#ffffff99,#ffffff00 70%);transform:scale(0);animation:rpl .65s ease-out forwards;pointer-events:none}.udot{animation:bdPulse 1.8s ease-in-out infinite}.mrow,.box.o,.box{animation:slideUp .45s both}.mrow{transition:transform .25s}.mrow:active{transform:scale(.98)}.mrow.xv{animation:slideUp .45s both,ring 2.4s ease-out infinite}h1{background:linear-gradient(100deg,#fff 0%,#ffe08a 40%,#F2B705 60%,#fff 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gShift 5s linear infinite}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}';d.head.appendChild(st);d.addEventListener('pointerdown',function(e){const b=e.target.closest&&e.target.closest('.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),x=d.createElement('span');x.className='rpl';x.style.left=(e.clientX-r.left)+'px';x.style.top=(e.clientY-r.top)+'px';b.appendChild(x);setTimeout(function(){x.remove()},700)},{passive:true})}catch(e){}}
 function fixMsgFrame(){try{const d=$('fm').contentDocument;if(!d||!d.head||d.getElementById('shellfix'))return;const st=d.createElement('style');st.id='shellfix';st.textContent='.cin{align-items:center!important}.cin input{flex:1!important;width:auto!important;margin:0!important;min-width:0!important;border-radius:24px!important}.cin .btn{width:46px!important;height:46px!important;flex:none!important;margin:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important}.cin .btn::after{display:none!important}.chh .btn{width:auto!important;margin:0!important}.cms{padding-bottom:130px!important}';d.head.appendChild(st)}catch(e){}}
 function frame(id,src){const f=$(id);if(f.getAttribute('src')!==src)f.src=src;return f}
-function go(t,hash){t=({todo:'home',hist:'coins',sales:'accounts',swaps:'accounts',chat:'home'})[t]||t;cur=t;setNav(t==='rpt'||t==='classic'?'more':t);const fr=t==='chat'||t==='classic';
+function go(t,hash){t=({todo:'home',hist:'coins',sales:'accounts',swaps:'accounts',chat:'home'})[t]||t;cur=t;setNav(t==='rpt'||t==='classic'||t==='pset'?'more':t);const fr=t==='chat'||t==='classic';
  $('v').hidden=fr;$('fm').hidden=t!=='chat';$('fo').hidden=t!=='classic';
  if(t==='chat')frame('fm','/adminmsg.html?v='+BUILD);
  if(t==='classic')frame('fo','/admin.html?v='+BUILD+'#'+(hash||'delivered'));
  if(!fr){$('v').scrollTop=0;if(t==='rpt')RC=null;paint();const v=$('v');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(window.ENT);window.ENT=setTimeout(()=>v.classList.remove('enter'),900)}
  history.replaceState(null,'','#'+(t==='classic'?'more':t))}
 function paint(){if(!ME)return;const a=document.activeElement;if(a&&a.closest&&a.closest('#v')&&/INPUT|TEXTAREA/.test(a.tagName))return;
- const y=$('v').scrollTop;if(cur==='rpt'){if(!RC)rptLoad();sheetPaint();return}({home:homeV,coins:coinsV,accounts:accV,more}[cur]||(()=>{}))();sheetPaint();$('v').scrollTop=y}
+ const y=$('v').scrollTop;if(cur==='rpt'){if(!RC)rptLoad();sheetPaint();return}({home:homeV,coins:coinsV,accounts:accV,more,pset:psetV}[cur]||(()=>{}))();sheetPaint();$('v').scrollTop=y}
 async function tick(){if(!ME||document.hidden)return;try{await load();if(cur==='accounts'||cur==='home')await swapRefresh();paint()}catch(e){}}
 function tg(id){OPEN[id]=!OPEN[id];if(OPEN[id]&&cur==='accounts')swapRefresh().then(paint);paint()}
 
@@ -342,24 +342,27 @@ function coinDetail(o){
 
 function dealDetail(d){
  const sec=d.secrets||{},S1=sec.seller||{},B1=sec.buyer||{},st=d.status,off=d.offer||{},closed=['done','declined','cancelled'].includes(st);
- const order=['requested','login','ask1','code1','verify','code3','pay','handover','done'],n=Math.max(0,order.indexOf(st));
+ const order=d.kind=='buy'?['pay','requested','login','ask1','code1','verify','code3','handover','payout','done']:['requested','login','ask1','code1','verify','code3','pay','handover','done'],n=Math.max(0,order.indexOf(st)),TS=order.length-1;
  const swap=d.kind=='swap',pays=d.pays||[],pend=pays.find(p=>p.order_status=='awaiting_review');
  const person=(lbl,name,phone)=>`<div class="who"><div class="av">${E(String(name||'?').slice(0,1).toUpperCase())}</div><div><div class="dl" style="margin:0">${lbl}</div><div class="big">${E(name||'—')}</div>${phone?`<div class="kvv">${E(phone)} ${cpB(phone)}</div>`:''}</div></div>`;
- let b=`<div class="dc"><div class="dl">DEAL D${d.id} · ${swap?'EXCHANGE':'BUY'}</div><div class="big">${E(d.title||'Account')}</div>${swap?`<div class="amt" style="font-size:22px">${d.mode&&d.mode!='even'?(d.mode=='buyer_adds'?'Swapper':'Owner')+' adds '+E(d.amount)+' ETB':'Even swap'}</div>${kv('Fee paid by',E(d.fee_payer||'—'))}${off.ovr?kv('Swapper OVR',E(off.ovr)):''}${off.note?`<div class="note">${E(off.note)}</div>`:''}`:`<div class="amt">${E(d.price)} ETB</div>`}
-  <div class="prg" style="margin-top:12px"><i style="width:${Math.round(n*100/8)}%"></i></div><small class="sub">Step ${Math.min(n+1,8)} of 8 · ${DLSTEP[st]||E(st)}</small></div>`;
- b+=`<div class="dc"><div class="dl">${swap?'SWAPPER':'BUYER'}</div>${person(swap?'Swapper':'Buyer',d.buyer_name,d.phone)}${d.phone?`<div class="row2" style="margin-top:12px"><a class="btn s ab" href="tel:${E(d.phone)}">📞 Call</a></div>`:''}</div>`;
+ let b=`<div class="dc"><div class="dl">DEAL D${d.id} · ${swap?'EXCHANGE':'BUY'}</div><div class="big">${E(d.title||'Account')}</div>${swap?`<div class="amt" style="font-size:22px">${d.mode&&d.mode!='even'?(d.mode=='buyer_adds'?'Exchanger':'Owner')+' adds '+E(d.amount)+' ETB':'Even exchange'}</div>${kv('Fee paid by',E(({buyer:'Exchanger (100 ETB)',seller:'Owner (100 ETB)',split:'Split 50 + 50'})[d.fee_payer]||d.fee_payer||'—'))}${off.ovr?kv('Exchanger OVR',E(off.ovr)):''}${off.note?`<div class="note">${E(off.note)}</div>`:''}`:`<div class="amt">${E(d.price)} ETB</div>`}
+  <div class="prg" style="margin-top:12px"><i style="width:${Math.round(n*100/TS)}%"></i></div><small class="sub">Step ${Math.min(n+1,TS)} of ${TS} · ${DLSTEP[st]||E(st)}</small></div>`;
+ b+=`<div class="dc"><div class="dl">${swap?'EXCHANGER':'BUYER'}</div>${person(swap?'Exchanger':'Buyer',d.buyer_name,d.phone)}${d.phone?`<div class="row2" style="margin-top:12px"><a class="btn s ab" href="tel:${E(d.phone)}">📞 Call</a></div>`:''}</div>`;
  b+=`<div class="dc"><div class="dl">OWNER</div>${person('Owner',d.seller_name||'eFootballET','')}</div>`;
- if(swap&&(off.images||[]).length)b+=`<div class="dc"><div class="dl">SWAPPER SCREENSHOTS</div>${bt('🖼 Open screenshots',`dlImgs(${d.id},this)`)}<div id="di${d.id}"></div></div>`;
+ if(!swap&&d.seller_id)b+=`<div class="dc"><div class="dl">SEND SELLER'S MONEY TO</div>${d.payout?`<div class="big" style="word-break:break-all">${E(d.payout)} ${cpB(d.payout)}</div><div class="amt" style="font-size:22px">${E(d.price)} ETB</div>`:'<small class="sub">⏳ the owner will write it when accepting</small>'}</div>`;
+ if(swap&&(off.images||[]).length)b+=`<div class="dc"><div class="dl">EXCHANGER SCREENSHOTS</div>${bt('🖼 Open screenshots',`dlImgs(${d.id},this)`)}<div id="di${d.id}"></div></div>`;
  const side=(t,s)=>`<div class="dc"><div class="dl">${t} ACCOUNT</div>${s.email||s.pass?kv('Email',E(s.email||'—'),s.email)+kv('Password',E(s.pass||'—'),s.pass):'<small class="sub">⏳ login not received</small>'}${kv('Code 1',s.code1?`<span class="code" style="font-size:26px">${E(s.code1)}</span>`:'<small class="sub">—</small>',s.code1||'')}${kv('Code 3',s.code3?`<span class="code" style="font-size:26px">${E(s.code3)}</span>`:'<small class="sub">—</small>',s.code3||'')}</div>`;
- b+=side('OWNER',S1);if(swap)b+=side('SWAPPER',B1);
- if(pays.length)b+=`<div class="dc"><div class="dl">PAYMENT</div>${pays.map(p=>`<div class="kv"><small>${p.side=='buyer'?(swap?'Swapper':'Buyer'):'Owner'} pays</small><div class="kvv">${E(p.due)} ETB · ${p.ok?'✅ confirmed':p.order_status=='awaiting_review'?'🔎 receipt sent':p.order_status=='rejected'?'❌ rejected':'⏳ not paid yet'}</div>${p.receipt?`<div class="row2" style="margin-top:8px">${bt('🖼 Receipt',`rcpt(${p.order_id},this)`)}</div><div id="rc${p.order_id}"></div>`:''}</div>`).join('')}</div>`;
+ b+=side('OWNER',S1);if(swap)b+=side('EXCHANGER',B1);
+ if(pays.length)b+=`<div class="dc"><div class="dl">PAYMENT</div>${pays.map(p=>`<div class="kv"><small>${p.side=='buyer'?(swap?'Exchanger':'Buyer'):'Owner'} pays</small><div class="kvv">${E(p.due)} ETB · ${p.ok?'✅ confirmed':p.order_status=='awaiting_review'?'🔎 receipt sent':p.order_status=='rejected'?'❌ rejected':'⏳ not paid yet'}</div>${p.note?`<div class="note" style="margin-top:6px">${E(p.note)}</div>`:''}${p.receipt?`<div class="row2" style="margin-top:8px">${bt('🖼 Receipt',`rcpt(${p.order_id},this)`)}</div><div id="rc${p.order_id}"></div>`:''}</div>`).join('')}</div>`;
  let bar='';
  if(st=='ask1')bar=`<div class="abr">${bt('🔐 Konami sent Code 1 — ask customer',`dlAct(${d.id},'ask1')`,'')}</div>`;
  else if(st=='verify')bar=`<div class="abr">${bt('✅ Verified — account is OK',`dlAct(${d.id},'verified')`,'')}</div>`;
  else if(st=='pay'&&pend)bar=`<div class="abr">${bt('✅ Approve payment',`ordAct(${pend.order_id},'ok')`,'')}${bt('❌ Reject',`ordAct(${pend.order_id},'no')`)}</div>`;
  else if(st=='handover')bar=`<div class="abr">${bt('🎉 Handed over — complete',`dlAct(${d.id},'complete')`,'')}</div>`;
- else if(!closed)bar=`<div class="abr"><div class="warn" style="flex:1">⏳ ${({requested:'Waiting for the owner to accept',login:'Waiting for the login details',code1:'Waiting for Code 1',code3:'Waiting for Code 3 (customer was notified)',pay:'Waiting for payment'})[st]||'Waiting'}</div></div>`;
- if(!closed)bar+=`<div class="abr sm">${bt('🗑 Cancel deal',`dlCancel(${d.id})`)}</div>`;
+ else if(st=='payout')bar=`<div class="abr">${bt('💰 Seller paid — finish',`dlAct(${d.id},'paid_seller')`,'')}</div>`;
+ else if(st=='refund')bar=`<div class="abr">${bt('💸 Refund sent — close',`dlRefund(${d.id})`,'')}</div>`;
+ else if(!closed)bar=`<div class="abr"><div class="warn" style="flex:1">⏳ ${({requested:d.kind=='buy'?'Buyer PAID. Waiting for the owner to accept':'Waiting for the owner to accept',login:'Waiting for the login details',code1:'Waiting for Code 1',code3:'Waiting for Code 3 (customer was notified)',pay:'Waiting for payment'})[st]||'Waiting'}</div></div>`;
+ if(!closed&&st!='payout'&&st!='refund'){if(swap||st=='pay')bar+=`<div class="abr sm">${bt('🗑 Cancel deal',`dlCancel(${d.id})`)}</div>`;else bar+=`<div class="abr sm">${bt('💸 Refund buyer & cancel',`dlRefund(${d.id})`)}</div>`}
  return{title:`D${d.id} · ${E(d.title||'Account deal')}`,sub:`${swap?'Exchange':'Buy'} · ${E(d.buyer_name||d.phone||'')}`,chip:chip(DLSTEP[st]||E(st),st=='done'?'g':closed?'r':(needsD(d)?'g':'')),body:b,bar}}
 /* ---------- CARDS + DETAIL SHEET ---------- */
 const oc=(k,id,ic,title,sub,amt,st,cls,hot)=>`<div class="oc${hot?' hot':''}" onclick="openSheet('${k}',${id})"><div class="oi">${ic}</div><div class="om"><b>${title}</b><small>${sub}</small></div><div class="or"><b>${amt}</b>${chip(st,cls)}</div></div>`;
@@ -438,6 +441,12 @@ let RP='7',RC=null,RL=[];
 const rpFrom=()=>{const d=new Date();if(RP=='1'){d.setHours(0,0,0,0);return d.toISOString()}if(RP=='7'||RP=='30'){d.setDate(d.getDate()-(+RP));return d.toISOString()}return null};
 const nf=n=>Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2});
 const LK={buy_usdt:'Bought USDT (Telebirr → Bybit)',spend_usdt:'Spent USDT (coins / supplier)',etb_out:'ETB expense / withdrawal',etb_in:'Other ETB income',usdt_in:'Other USDT in'};
+let PSD=null;
+async function psetLoad(){const{data}=await sb.from('pay_settings').select('k,v');PSD={};(data||[]).forEach(r=>PSD[r.k]=r.v);if(cur==='pset')psetV()}
+function psetV(){if(!PSD){$('v').innerHTML='<p class="sub" style="text-align:center;margin:40px 0">Loading…</p>';psetLoad();return}
+ const f=(k,l,ph)=>`<label class="sub" style="display:block;margin:16px 0 6px">${l}</label><input id="ps_${k}" value="${E(PSD[k]||'')}" placeholder="${ph}" autocomplete="off" style="width:100%">`;
+ $('v').innerHTML=`<button class="bk" onclick="go('more')">‹ More</button><h2 class="t">💱 Payment settings</h2><div class="box2"><b>USDT</b>${f('usdt_addr','USDT wallet address','paste your address')}${f('usdt_net','Network','TRC20')}${f('usdt_rate','Birr for 1 USDT (used for every USDT price)','e.g. 160')}</div><div class="box2" style="margin-top:12px"><b>Chapa</b>${f('chapa_url','Chapa payment link','https://…')}${f('chapa_note','Note for the customer (optional)','')}</div><button class="btn" style="margin-top:14px" onclick="psetSave(this)">Save</button><p class="sub" style="margin-top:10px">Leave a field empty to hide that payment method (USDT needs both address and rate).</p>`}
+async function psetSave(b){b.disabled=true;for(const k of ['usdt_addr','usdt_net','usdt_rate','chapa_url','chapa_note']){const v=(($('ps_'+k)||{}).value||'').trim();const r=await sb.rpc('set_pay_setting',{p_k:k,p_v:v});if(r.error){alert('Failed: '+r.error.message+' — run admin_tools.sql in Supabase first.');b.disabled=false;return}}b.textContent='✅ Saved';PSD=null;setTimeout(()=>{b.disabled=false;b.textContent='Save'},1200);psetLoad()}
 async function rptLoad(){const[r,l]=await Promise.all([sb.rpc('admin_report',{p_from:rpFrom()}),sb.from('ledger').select('*').order('id',{ascending:false}).limit(40)]);
  if(cur!=='rpt')return;if(r.error){$('v').innerHTML='<p class="sub" style="text-align:center;margin:40px 0">Could not load the report. Run <b>admin_tools.sql</b> in Supabase first.</p>';return}RC=r.data;RL=l.data||[];rptDraw()}
 function rptDraw(){const c=RC||{},row=(l,v,cls)=>`<div class="rr"><span>${l}</span><b class="${cls||''}">${v}</b></div>`;
@@ -457,13 +466,13 @@ const needsD=d=>!['done','declined','cancelled'].includes(d.status)&&(d.turn||[]
 let OF='need';
 function cta(k,o){ // [button label, needs me?]
  if(k=='o'){if(o.status=='awaiting_review')return['Verify payment',1];if(o.status!='approved')return['Open',0];if(!o.claimed_by)return['Take order',1];if(o.kcode)return['Deliver',1];if(o.relogin)return['Waiting login',0];if(o.code_req)return['Waiting code',0];return['Ask code',1]}
- if(k=='d'){const m={ask1:'Ask Code 1',verify:'Verify',pay:'Approve payment',handover:'Hand over'};return[m[o.status]||'Open',needsD(o)?1:0]}
+ if(k=='d'){const m={ask1:'Ask Code 1',verify:'Verify',pay:'Approve payment',handover:'Hand over',payout:'Pay seller',refund:'Refund buyer'};return[m[o.status]||'Open',needsD(o)?1:0]}
  return['Open',0]}
 function items(){const L=[];
  coinOrders().filter(o=>['awaiting_review','approved'].includes(o.status)).forEach(o=>{const[c,n]=cta('o',o),rd=D.ready[o.code]&&o.status=='approved';L.push({k:'o',id:o.id,ic:COINI,t:E(o.package||o.product),who:E(o.phone||'—'),tg:o.tg,amt:o.amount,cta:c,need:n,ts:+new Date(o.created_at),rd,st:coinStat(o)[0]})});
  (D.deals||[]).filter(d=>!['done','declined','cancelled'].includes(d.status)).forEach(d=>{const[c,n]=cta('d',d);L.push({k:'d',id:d.id,ic:d.kind=='buy'?'🛒':'🔁',t:E(d.title||'Account deal'),who:E(d.buyer_name||d.phone||'—'),amt:d.kind=='buy'?d.price:null,cta:c,need:n,ts:+new Date(d.updated_at||d.created_at),st:DLSTEP[d.status]||d.status})});
  saleOrders().filter(o=>!['delivered','rejected'].includes(o.status)).forEach(o=>{L.push({k:'s',id:o.id,ic:'🏷️',t:E(listing(o.catalog_id).title||o.product||'Account')+' (old)',who:E(o.phone||'—'),amt:o.amount,cta:'Open',need:0,ts:+new Date(o.created_at),st:o.status,old:1})});
- swapCases().forEach(c=>L.push({k:'x',id:c.cid,ic:'🔁',t:'Old swap #'+c.cid,who:E(nameOf(c.F))+' ⇄ '+E(nameOf(c.C)),amt:null,cta:'Open',need:0,ts:c.cid,st:'open',old:1}));
+ swapCases().forEach(c=>L.push({k:'x',id:c.cid,ic:'🔁',t:'Old exchange #'+c.cid,who:E(nameOf(c.F))+' ⇄ '+E(nameOf(c.C)),amt:null,cta:'Open',need:0,ts:c.cid,st:'open',old:1}));
  return L}
 function tkt(x){return `<div class="tk${x.need?' need':''}" onclick="openSheet('${x.k}',${x.id})"><div class="tkt"><div class="tki">${x.ic}</div><div class="tkw"><b>${x.who}</b><small>${x.tg?E(x.tg)+' · ':''}${ago(x.ts)}${x.rd?' · 🟢 ready':''}</small></div>${x.amt!=null?`<div class="tka">${E(x.amt)}<small>ETB</small></div>`:''}</div><div class="tkm">${x.t}</div><div class="tkb"><span class="tks">${x.need?'Tap to open':E(x.st)}</span><span class="tkc${x.need?' go':''}">${E(x.cta)} ›</span></div></div>`}
 function todo(){
@@ -499,7 +508,7 @@ function home(){
  $('v').innerHTML=`<h2 class="t">Today <small class="sub" style="font-weight:400">${new Date().toLocaleDateString()}</small></h2>
  <div class="grid">
   ${tile(cNeed||rdyN?'hot':'',COINI,'Coin orders','Needs action: '+cNeed+(rdyN?' · 🟢 '+rdyN+' ready':''),co.filter(o=>['awaiting_review','approved'].includes(o.status)).length,"go('coins')")}
-  ${tile(sNeed||sw.length?'hot':'','🏷️','Account deals','Buy · Swap · Sell: '+(sNeed+sw.length)+' to handle',so.filter(o=>!['delivered','rejected'].includes(o.status)).length+sw.length+(D.deals||[]).filter(d=>!['done','declined','cancelled'].includes(d.status)).length,"go('sales')")}
+  ${tile(sNeed||sw.length?'hot':'','🏷️','Account deals','Buy · Exchange · Sell: '+(sNeed+sw.length)+' to handle',so.filter(o=>!['delivered','rejected'].includes(o.status)).length+sw.length+(D.deals||[]).filter(d=>!['done','declined','cancelled'].includes(d.status)).length,"go('sales')")}
   ${tile(un?'hot':'','💬','Unread chats','Messages',un,"go('chat')")}
   ${tile(D.subs?'hot':'','📥','Sell requests','To review & list',D.subs,"go('classic','subs')")}
  </div>
@@ -566,27 +575,28 @@ function saleCase(o){
  b+=stp(6,'Hand over & close',done?'done':(paid?'now':'todo'),done?'✅ Handed over':paid?`${!o.claimed_by?`<div class="row">${bt('🙋 I will hand it over',`ordAct(${o.id},'claim')`,'')}</div>`:mine?`<input type="file" accept="image/*" id="pf${o.id}"><div class="row">${bt('✅ Delivered',`finish(${o.id})`,'')}${bt('🔒 Sold / Close listing',`sClose(${c})`)}</div>`:`<div>🔒 Taken by ${E(o.claimed_by_name||'another admin')}</div>`}`:'<small class="sub">After the buyer pays.</small>');
  return `<div class="cs simple${OPEN[id]?' open':''}" data-id="${id}"><div class="csh" onclick="tg('${id}')"><div class="m"><b>🏷️ #${o.id} · ${E(l.title||o.product||'Account')}</b><small>Buy · Seller → Buyer · ${E(o.amount)} ETB · ${ago(o.created_at)}</small></div>${sBadge}<span class="ch">›</span></div><div class="csb">${b}</div></div>`}
 /* ---------- NEW DEALS ---------- */
-const DLSTEP={requested:'Owner decision',login:'Waiting for login',ask1:'Ask Code 1',code1:'Waiting Code 1',verify:'Press Verified',code3:'Waiting Code 3',pay:'Waiting for payment',handover:'Hand over',done:'Done',declined:'Declined',cancelled:'Cancelled'};
+const DLSTEP={requested:'Owner decision',login:'Waiting for login',ask1:'Ask Code 1',code1:'Waiting Code 1',verify:'Press Verified',code3:'Waiting Code 3',pay:'Waiting for payment',handover:'Hand over',payout:'Pay the seller',refund:'Refund buyer',done:'Done',declined:'Declined',cancelled:'Cancelled'};
 function dealCase(d){
  const id='d'+d.id,sec=d.secrets||{},S1=sec.seller||{},B1=sec.buyer||{},st=d.status,closed=['done','declined','cancelled'].includes(st);
  const n=['requested','login','ask1','code1','verify','code3','pay','handover','done'].indexOf(st);const stage=(k)=>n>k?'done':n==k?'now':'todo';
- const who=(side)=>side=='seller'?`Owner: ${E(d.seller_name||'eFootballET')}`:`${d.kind=='buy'?'Buyer':'Swapper'}: ${E(d.buyer_name||'')} ${E(d.phone||'')}`;
+ const who=(side)=>side=='seller'?`Owner: ${E(d.seller_name||'eFootballET')}`:`${d.kind=='buy'?'Buyer':'Exchanger'}: ${E(d.buyer_name||'')} ${E(d.phone||'')}`;
  const off=d.offer||{};
  const sideSec=(nm,s)=>`<div><b>${nm}</b>${s.email||s.pass?loginH(s.email,s.pass):'<br><small class="sub">⏳ login not received</small>'}<div>Code 1: ${s.code1?codeH(s.code1):'<small class="sub">—</small>'}</div><div>Code 3: ${s.code3?codeH(s.code3):'<small class="sub">—</small>'}</div></div>`;
- let b=`<div class="pp"><b>🤝 ${E(d.title||'')} · ${d.kind=='buy'?'Buy '+E(d.price)+' ETB':'Exchange'+(d.mode&&d.mode!='even'?' · '+(d.mode=='buyer_adds'?'swapper':'owner')+' adds '+E(d.amount)+' ETB':' · even')+' · fee: '+E(d.fee_payer||'—')}</b>${who('seller')}<br>${who('buyer')}${off.ovr?'<br>OVR: '+E(off.ovr):''}${off.note?'<br>'+E(off.note):''}</div>`;
- if(d.kind=='swap'&&(off.images||[]).length)b+=`<div class="row">${bt('🖼 Swapper screenshots',`dlImgs(${d.id},this)`)}</div><div id="di${d.id}"></div>`;
+ let b=`<div class="pp"><b>🤝 ${E(d.title||'')} · ${d.kind=='buy'?'Buy '+E(d.price)+' ETB':'Exchange'+(d.mode&&d.mode!='even'?' · '+(d.mode=='buyer_adds'?'exchanger':'owner')+' adds '+E(d.amount)+' ETB':' · even')+' · fee: '+E(d.fee_payer||'—')}</b>${who('seller')}<br>${who('buyer')}${off.ovr?'<br>OVR: '+E(off.ovr):''}${off.note?'<br>'+E(off.note):''}</div>`;
+ if(d.kind=='swap'&&(off.images||[]).length)b+=`<div class="row">${bt('🖼 Exchanger screenshots',`dlImgs(${d.id},this)`)}</div><div id="di${d.id}"></div>`;
  b+=stp(1,'Owner accepts',n>0?'done':'now',n>0?'✅ Accepted':'⏳ Waiting for the owner'+(d.seller_id?'':' (eFootballET owns it)'));
- b+=stp(2,'Login'+(d.kind=='swap'?'s':''),n>1?'done':(n==1?'now':'todo'),`${sideSec('Owner account',S1)}${d.kind=='swap'?sideSec('Swapper account',B1):''}`);
+ b+=stp(2,'Login'+(d.kind=='swap'?'s':''),n>1?'done':(n==1?'now':'todo'),`${sideSec('Owner account',S1)}${d.kind=='swap'?sideSec('Exchanger account',B1):''}`);
  b+=stp(3,'Ask Code 1',n>2?'done':(n==2?'now':'todo'),st=='ask1'?`<small class="sub">Request the Data Transfer code on Konami with the login above, then press:</small><div class="row">${bt('🔐 Konami sent Code 1 — ask customer',`dlAct(${d.id},'ask1')`,'')}</div>`:(n>2?'✅ Done':'<small class="sub">After both logins arrive</small>'));
  b+=stp(4,'Verified',n>4?'done':(n==4?'now':'todo'),st=='verify'?`<small class="sub">Code 1 received. Check the account, then:</small><div class="row">${bt('✅ Verified — account is OK',`dlAct(${d.id},'verified')`,'')}</div>`:(n>4?'✅ Verified':'<small class="sub">After Code 1</small>'));
  b+=stp(5,'Code 3 · Email change',n>5?'done':(n==5?'now':'todo'),n>5?'✅ Received':n==5?'⏳ Waiting for the customer (they were notified)':'<small class="sub">After Verified</small>');
  const pays=(d.pays||[]);
- b+=stp(6,'Payment',n>6?'done':(n==6?'now':'todo'),pays.length?pays.map(p=>`<div class="pp">${p.side=='buyer'?(d.kind=='buy'?'Buyer':'Swapper'):'Owner'} pays <b>${E(p.due)} ETB</b> · ${p.ok?'✅ confirmed':p.order_status=='awaiting_review'?'🔎 receipt sent':p.order_status=='rejected'?'❌ rejected':p.order_code?'⏳ not paid yet':'⏳ not started'}${p.order_status=='awaiting_review'?`<div class="row">${bt('✅ Approve',`ordAct(${p.order_id},'ok')`,'')}${bt('❌ Reject',`ordAct(${p.order_id},'no')`)}</div>`:''}${p.receipt?`<div class="row">${bt('🖼 Receipt',`rcpt(${p.order_id},this)`)}</div><div id="rc${p.order_id}"></div>`:''}</div>`).join(''):'<small class="sub">After Code 3</small>');
+ b+=stp(6,'Payment',n>6?'done':(n==6?'now':'todo'),pays.length?pays.map(p=>`<div class="pp">${p.side=='buyer'?(d.kind=='buy'?'Buyer':'Exchanger'):'Owner'} pays <b>${E(p.due)} ETB</b> · ${p.ok?'✅ confirmed':p.order_status=='awaiting_review'?'🔎 receipt sent':p.order_status=='rejected'?'❌ rejected':p.order_code?'⏳ not paid yet':'⏳ not started'}${p.order_status=='awaiting_review'?`<div class="row">${bt('✅ Approve',`ordAct(${p.order_id},'ok')`,'')}${bt('❌ Reject',`ordAct(${p.order_id},'no')`)}</div>`:''}${p.receipt?`<div class="row">${bt('🖼 Receipt',`rcpt(${p.order_id},this)`)}</div><div id="rc${p.order_id}"></div>`:''}</div>`).join(''):'<small class="sub">After Code 3</small>');
  b+=stp(7,'Hand over & close',st=='done'?'done':(st=='handover'?'now':'todo'),st=='done'?'✅ Completed':st=='handover'?`<small class="sub">Move the account to the customer's login, then press:</small><div class="row">${bt('🎉 Handed over — complete',`dlAct(${d.id},'complete')`,'')}</div>`:'<small class="sub">After payment</small>');
  if(!closed)b+=`<div class="row">${bt('🗑 Cancel deal',`dlCancel(${d.id})`)}</div>`;
  const badge=st=='done'?chip('✅ Done','g'):st=='declined'||st=='cancelled'?chip('❌ '+DLSTEP[st],'r'):chip(DLSTEP[st],['ask1','verify','handover'].includes(st)?'g':'');
  return `<div class="cs simple${OPEN[id]?' open':''}" data-id="${id}"><div class="csh" onclick="tg('${id}')"><div class="m"><b>🤝 D${d.id} · ${E(d.title||'')}</b><small>${d.kind=='buy'?'Buy':'Exchange'} · ${E(d.buyer_name||d.phone||'')} → ${E(d.seller_name||'eFootballET')} · ${ago(d.created_at)}</small></div>${badge}<span class="ch">›</span></div><div class="csb">${b}</div></div>`}
 async function dlAct(id,a){act(async()=>{const r=await sb.rpc('deal_admin_step',{p_id:id,p_act:a});if(r.error)alert('Failed: '+r.error.message);else pingDeal(id)})}
+async function dlRefund(id){if(!confirm('Send the buyer his money back and cancel this deal? (Send the money back yourself first.)'))return;act(async()=>{const r=await sb.rpc('deal_admin_step',{p_id:id,p_act:'refund'});if(r.error)alert('Failed: '+r.error.message);else pingDeal(id)})}
 async function dlCancel(id){if(!confirm('Cancel this deal?'))return;act(async()=>{const r=await sb.rpc('deal_cancel',{p_id:id});if(r.error)alert('Failed: '+r.error.message)})}
 async function dlImgs(id,b){const d=(D.deals||[]).find(x=>x.id==id),el=$('di'+id);b.disabled=true;let h='';for(const p of (d.offer.images||[])){const{data}=await sb.storage.from('chat').createSignedUrl(p,300);if(data)h+=`<img style="max-width:100%;border-radius:12px;margin-top:8px" src="${data.signedUrl}">`}el.innerHTML=h||'Could not open';b.disabled=false}
 function sales(){
@@ -594,7 +604,7 @@ function sales(){
  const dls=(D.deals||[]),dAct=dls.filter(d=>!['done','declined','cancelled'].includes(d.status)),dOld=dls.filter(d=>['done','declined','cancelled'].includes(d.status)).slice(0,10);
  const open=act.length+xs.length+dAct.length;
  const lst=[...dAct.map(d=>({k:+new Date(d.updated_at||0)+1e13,h:dealCase(d)})),...xs.map(c=>({k:c.cid*1e6,h:swapCase(c)})),...act.map(o=>({k:+new Date(o.created_at||0),h:saleCase(o)}))].sort((a,b)=>b.k-a.k);
- $('v').innerHTML=`<h2 class="t">🏷️ Accounts <small class="sub" style="font-weight:400">Buy · Swap · one next step each</small></h2>${lst.map(x=>x.h).join('')||'<p class="sub" style="text-align:center;margin:30px 0">✨ Nothing to handle</p>'}${dOld.length?`<h3 class="sub">🤝 Recent deals</h3>${dOld.map(dealCase).join('')}`:''}${dn.length?`<h3 class="sub">✅ Delivered</h3>${dn.map(saleCase).join('')}`:''}${rejGroup(rj,saleCase,'sales')}`;decorate()}
+ $('v').innerHTML=`<h2 class="t">🏷️ Accounts <small class="sub" style="font-weight:400">Buy · Exchange · one next step each</small></h2>${lst.map(x=>x.h).join('')||'<p class="sub" style="text-align:center;margin:30px 0">✨ Nothing to handle</p>'}${dOld.length?`<h3 class="sub">🤝 Recent deals</h3>${dOld.map(dealCase).join('')}`:''}${dn.length?`<h3 class="sub">✅ Delivered</h3>${dn.map(saleCase).join('')}`:''}${rejGroup(rj,saleCase,'sales')}`;decorate()}
 const swaps=sales;
 const ALLS={};
 function allSteps(id){ALLS[id]=!ALLS[id];paint()}
@@ -642,7 +652,7 @@ async function xUnlock(cid){if(!confirm('Open the payment step for both users?')
 async function xPaid(cid){const c=swapCases().find(x=>x.cid==cid);if(!c||!confirm('Payment received? Both users will be told.'))return;act(async()=>{
  const t='✅ Payment received. eFootballET will now ask you for your account login and codes in Support chat.';await note(c.C,t,c.ref,'paid');await note(c.F,t)})}
 async function xDone(cid){const c=swapCases().find(x=>x.cid==cid);if(!c||!confirm('Mark this swap as completed?'))return;act(async()=>{
- const t='🎉 Your account swap is completed. Thank you for using eFootballET!';await note(c.C,t,c.ref,'done');await note(c.F,t)})}
+ const t='🎉 Your account exchange is completed. Thank you for using eFootballET!';await note(c.C,t,c.ref,'done');await note(c.F,t)})}
 function partyBlock(c,who,uid){
  const P=XS.party[uid+':'+c.ref]||{},lg=P.login,lv=lg&&lg.ans?XS.val[lg.req]:null,nm=nameOf(uid);
  const codeRow=n=>{const r=(P.codes||{})[n],v=r&&r.ans?XS.val[r.req]:null;return `<div style="margin-top:6px"><b>Code ${n}</b> · ${CT[n]}${v&&v.code?`<div>${codeH(v.code,r.ans)}</div>`:r?`<div>⏳ Waiting… (${ago(r.at)})</div>`:''}<div class="row">${bt(r?`🔁 Ask Code ${n} again`:`🔐 Ask ${who} for Code ${n}`,`vrAsk('${uid}','code',${n},'${c.ref}')`)}</div></div>`};
@@ -651,7 +661,7 @@ function partyBlock(c,who,uid){
   <div>${lv&&(e||p)?loginH(e,p):lg?`<div>⏳ Waiting for login… (${ago(lg.at)})</div>`:'<small class="sub">Login not asked yet</small>'}</div>
   <div class="row">${bt(lg?'🔁 Ask login again':`🔑 Ask ${who} for email + password`,`vrAsk('${uid}','login',0,'${c.ref}')`)}</div>${codeRow(2)}${codeRow(3)}</div>`}
 function swapCase(c){
- const id='x'+c.cid,o=c.offer,mode=o.mode=='even'?'Even swap':o.mode=='buyer_adds'?'Requester adds '+(o.amount||0)+' ETB':o.mode=='seller_adds'?'Owner adds '+(o.amount||0)+' ETB':E(o.mode||'');
+ const id='x'+c.cid,o=c.offer,mode=o.mode=='even'?'Even exchange':o.mode=='buyer_adds'?'Requester adds '+(o.amount||0)+' ETB':o.mode=='seller_adds'?'Owner adds '+(o.amount||0)+' ETB':E(o.mode||'');
  const who=uid=>uid&&uid===c.C?'Owner':uid&&uid===c.F?'Requester':'?';
  const adder=o.mode=='buyer_adds'?'Requester':o.mode=='seller_adds'?'Owner':null;
  const PC=XS.party[c.C+':'+c.ref]||{},PF=XS.party[c.F+':'+c.ref]||{};
@@ -663,13 +673,14 @@ function swapCase(c){
  b+=stp(1,'Payment',c.M.paid?'done':'now',`${due.join('')}${c.unlocked?'<div>🔓 Payment step is open for both users</div>':''}<div class="row">${c.unlocked?'':bt('🔓 Open payment (C & F choose who pays)',`xUnlock(${c.cid})`,'')}${c.M.paid?'':bt('✅ Payment received',`xPaid(${c.cid})`,c.unlocked?'':'s')}</div>${c.M.paid?`<div>✅ Received ${ago(c.M.paid)}</div>`:''}`);
  b+=stp(2,'Owner · login & codes',logins&&codes?'done':(c.M.paid?'now':'todo'),partyBlock(c,'Owner',c.C));
  b+=stp(3,'Requester · login & codes',logins&&codes?'done':(c.M.paid?'now':'todo'),partyBlock(c,'Requester',c.F));
- b+=stp(4,'Finish',logins&&codes?'now':'todo',`<div class="row">${bt('🎉 Swap completed',`xDone(${c.cid})`,'')}</div>`);
- return `<div class="cs simple${OPEN[id]?' open':''}" data-id="${id}"><div class="csh" onclick="tg('${id}')"><div class="m"><b>🔁 #${c.cid} · ${E(nameOf(c.F))} ⇄ ${E(nameOf(c.C))}</b><small>Swap · Requester ⇄ Owner · ${mode}</small></div>${chip(step)}<span class="ch">›</span></div><div class="csb">${b}</div></div>`}
+ b+=stp(4,'Finish',logins&&codes?'now':'todo',`<div class="row">${bt('🎉 Exchange completed',`xDone(${c.cid})`,'')}</div>`);
+ return `<div class="cs simple${OPEN[id]?' open':''}" data-id="${id}"><div class="csh" onclick="tg('${id}')"><div class="m"><b>🔁 #${c.cid} · ${E(nameOf(c.F))} ⇄ ${E(nameOf(c.C))}</b><small>Exchange · Requester ⇄ Owner · ${mode}</small></div>${chip(step)}<span class="ch">›</span></div><div class="csb">${b}</div></div>`}
 
 /* ---------- MORE ---------- */
 function more(){const it=(ic,t,sub,c)=>`<button onclick="${c}"><span><b>${ic} ${t}</b><small>${sub}</small></span><span>›</span></button>`;
  $('v').innerHTML=`<h2 class="t">More</h2><div class="menu">
   ${it('📊','Report','Money, USDT, profit',"go('rpt')")}
+  ${it('💱','Payment settings','USDT address & rate, Chapa link',"go('pset')")}
   ${it('➕','Listings','Add / edit account listings',"go('classic','lst')")}
   ${it('🎟','Promo codes','Create and manage',"go('classic','codes')")}
   ${it('📣','Broadcast','Message all members',"go('classic','bc')")}
