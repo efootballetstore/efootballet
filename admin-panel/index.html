@@ -156,6 +156,23 @@ h2.t .cimg{-webkit-text-fill-color:initial}
 .abar{flex:none;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#0d0f19f2;border-top:1px solid #ffffff18;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .abr{display:flex;gap:8px}.abr .btn{flex:1;margin:0;min-height:54px;font-size:16px;border-radius:16px}.abr.sm{margin-top:8px}.abr.sm .btn{min-height:44px;font-size:14px}
 .srch{width:100%;box-sizing:border-box;margin:0 0 6px;padding:13px 14px;border-radius:16px;font-size:16px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:9px;margin:2px 0 12px}
+.sx{padding:12px 10px;border-radius:18px;background:linear-gradient(160deg,#1d2036,#12141f);border:1px solid #ffffff14;text-align:center}
+.sx b{display:block;font-size:24px;font-weight:800}.sx small{color:var(--h);font-size:11.5px}
+.sx.hot{background:linear-gradient(160deg,#4a3606,#1d1604);border-color:#F2B705aa}.sx.hot b{color:#F2B705}
+.tk{margin-bottom:12px;padding:15px;border-radius:24px;background:linear-gradient(160deg,#1d2036,#12141f);border:1px solid #ffffff14;box-shadow:0 16px 34px -24px #000;animation:paneIn .35s var(--ease) both}
+.tk.need{border-color:#F2B705aa;box-shadow:0 0 0 1px #F2B70522 inset,0 18px 38px -24px #F2B705}
+.tk:active{transform:scale(.985)}
+.tkt{display:flex;align-items:center;gap:12px}.tki{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:22px;background:#ffffff0d}.tki .cimg{width:32px;height:32px;margin:0}
+.tkw{flex:1;min-width:0}.tkw b{display:block;font-size:20px;font-weight:800}.tkw small{color:var(--h);font-size:13px}
+.tka{text-align:right;font-size:26px;font-weight:800;color:#F2B705;line-height:1}.tka small{display:block;font-size:11px;color:var(--h);font-weight:600;margin-top:3px}
+.tkm{margin:12px 0 0;font-size:16px;color:var(--t);font-weight:600}
+.tkb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.tks{color:var(--h);font-size:13.5px}
+.tkc{padding:10px 16px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff1c;font-weight:700;font-size:14.5px;white-space:nowrap}
+.tkc.go{background:linear-gradient(180deg,#F2B705,#d99f00);color:#1a1300;border-color:#F2B705;box-shadow:0 8px 20px -8px #F2B705}
+.empty{text-align:center;margin:50px 0}.empty div{font-size:46px}.empty b{display:block;font-size:19px;margin:8px 0 4px}.empty small{color:var(--h)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nh) + 6px);z-index:25;padding:14px 26px;border-radius:99px;border:0;background:linear-gradient(180deg,#F2B705,#d99f00);color:#1a1300;font:800 16px inherit;box-shadow:0 14px 30px -8px #F2B705aa}
 </style><style id="pa4">
 .cs.simple:not(.all) .stp.todo{display:none}
 .cs.simple:not(.all) .stp.done .stb{display:none}
@@ -380,21 +397,27 @@ async function delLedger(id){if(!confirm('Delete this entry?'))return;await sb.f
 /* ---------- NEW: ORDERS / DONE ---------- */
 const needsC=o=>o.status=='awaiting_review'||(o.status=='approved'&&(!o.claimed_by||o.kcode));
 const needsD=d=>!['done','declined','cancelled'].includes(d.status)&&(d.turn||[]).includes('admin');
+let OF='need';
+function cta(k,o){ // [button label, needs me?]
+ if(k=='o'){if(o.status=='awaiting_review')return['Verify payment',1];if(o.status!='approved')return['Open',0];if(!o.claimed_by)return['Take order',1];if(o.kcode)return['Deliver',1];if(o.relogin)return['Waiting login',0];if(o.code_req)return['Waiting code',0];return['Ask code',1]}
+ if(k=='d'){const m={ask1:'Ask Code 1',verify:'Verify',pay:'Approve payment',handover:'Hand over'};return[m[o.status]||'Open',needsD(o)?1:0]}
+ return['Open',0]}
+function items(){const L=[];
+ coinOrders().filter(o=>['awaiting_review','approved'].includes(o.status)).forEach(o=>{const[c,n]=cta('o',o),rd=D.ready[o.code]&&o.status=='approved';L.push({k:'o',id:o.id,ic:COINI,t:E(o.package||o.product),who:E(o.phone||'—'),tg:o.tg,amt:o.amount,cta:c,need:n,ts:+new Date(o.created_at),rd,st:coinStat(o)[0]})});
+ (D.deals||[]).filter(d=>!['done','declined','cancelled'].includes(d.status)).forEach(d=>{const[c,n]=cta('d',d);L.push({k:'d',id:d.id,ic:d.kind=='buy'?'🛒':'🔁',t:E(d.title||'Account deal'),who:E(d.buyer_name||d.phone||'—'),amt:d.kind=='buy'?d.price:null,cta:c,need:n,ts:+new Date(d.updated_at||d.created_at),st:DLSTEP[d.status]||d.status})});
+ saleOrders().filter(o=>!['delivered','rejected'].includes(o.status)).forEach(o=>{L.push({k:'s',id:o.id,ic:'🏷️',t:E(listing(o.catalog_id).title||o.product||'Account')+' (old)',who:E(o.phone||'—'),amt:o.amount,cta:'Open',need:0,ts:+new Date(o.created_at),st:o.status,old:1})});
+ swapCases().forEach(c=>L.push({k:'x',id:c.cid,ic:'🔁',t:'Old swap #'+c.cid,who:E(nameOf(c.F))+' ⇄ '+E(nameOf(c.C)),amt:null,cta:'Open',need:0,ts:c.cid,st:'open',old:1}));
+ return L}
+function tkt(x){return `<div class="tk${x.need?' need':''}" onclick="openSheet('${x.k}',${x.id})"><div class="tkt"><div class="tki">${x.ic}</div><div class="tkw"><b>${x.who}</b><small>${x.tg?E(x.tg)+' · ':''}${ago(x.ts)}${x.rd?' · 🟢 ready':''}</small></div>${x.amt!=null?`<div class="tka">${E(x.amt)}<small>ETB</small></div>`:''}</div><div class="tkm">${x.t}</div><div class="tkb"><span class="tks">${x.need?'Tap to open':E(x.st)}</span><span class="tkc${x.need?' go':''}">${E(x.cta)} ›</span></div></div>`}
 function todo(){
- const un=D.convs.reduce((s,x)=>s+(+x.unread||0),0);
- const co=coinOrders().filter(o=>['awaiting_review','approved'].includes(o.status)).sort((a,b)=>(D.ready[b.code]&&b.status=='approved'?1:0)-(D.ready[a.code]&&a.status=='approved'?1:0));
- const dl=(D.deals||[]).filter(d=>!['done','declined','cancelled'].includes(d.status));
- const now=[],wait=[],old=[];
- co.forEach(o=>(needsC(o)?now:wait).push(coinCard(o)));
- dl.forEach(d=>(needsD(d)?now:wait).push(dealCard(d)));
- saleOrders().filter(o=>!['delivered','rejected'].includes(o.status)).forEach(o=>old.push(saleCard(o)));
- swapCases().forEach(c=>old.push(swapCard(c)));
- const sec=(t,n,h,cls)=>h.length?`<div class="sech ${cls||''}"><b>${t}</b><span>${n}</span></div>${h.join('')}`:'';
- $('v').innerHTML=`<div class="hero ${now.length?'hot':''}"><div><small>${new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})}</small><b>${now.length?now.length+' need'+(now.length==1?'s':'')+' you':'All done'}</b></div><span class="hn">${now.length||'✓'}</span></div>
- ${sec('🔥 Needs you',now.length,now,'hotc')}
- ${sec('⏳ Waiting for customers',wait.length,wait)}
- ${sec('🗂 Older account deals',old.length,old)}
- ${(now.length+wait.length+old.length)?'':'<p class="sub" style="text-align:center;margin:40px 0;font-size:15px">✨ No open orders</p>'}`;decorate()}
+ const L=items(),need=L.filter(x=>x.need).sort((a,b)=>(b.rd?1:0)-(a.rd?1:0)||a.ts-b.ts),wait=L.filter(x=>!x.need&&!x.old).sort((a,b)=>b.ts-a.ts),old=L.filter(x=>x.old);
+ if(OF=='need'&&!need.length&&wait.length)OF='wait';
+ const t0=new Date();t0.setHours(0,0,0,0);const today=coinOrders().filter(o=>o.status=='delivered'&&new Date(o.created_at)>=t0);
+ const cur=OF=='need'?need:OF=='wait'?wait:old;
+ $('v').innerHTML=`<div class="stats"><div class="sx${need.length?' hot':''}"><b>${need.length}</b><small>Needs you</small></div><div class="sx"><b>${wait.length}</b><small>Waiting</small></div><div class="sx"><b>${nf(today.reduce((s,o)=>s+(+o.amount||0),0))}</b><small>Delivered today</small></div></div>
+ <div class="tabs2">${[['need','Needs you',need.length],['wait','Waiting',wait.length]].concat(old.length?[['old','Old deals',old.length]]:[]).map(([k,t,n])=>`<button class="${OF==k?'on':''}" onclick="OF='${k}';todo()">${t} ${n}</button>`).join('')}</div>
+ ${cur.map(tkt).join('')||`<div class="empty"><div>${OF=='need'?'🎉':'✨'}</div><b>${OF=='need'?'Nothing needs you':'Nothing here'}</b><small>New orders appear here by themselves</small></div>`}
+ ${OF=='need'&&need.length?`<button class="fab" onclick="openSheet('${need[0].k}',${need[0].id})">▶ Start next order</button>`:''}`}
 let HT='del',HQ='';
 function histItems(){const q=HQ.trim().toLowerCase(),has=o=>!q||[o.phone,o.tg,o.id,o.package,o.code].join(' ').toLowerCase().includes(q);
  if(HT=='del')return coinOrders().filter(o=>o.status=='delivered'&&has(o));
