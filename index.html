@@ -648,6 +648,11 @@ function drawChat(ms){const info=window.CINFO,box=$('cm');if(!box)return;const m
    if(!resolved&&!mine)h+=`<div class="prq"><button class="btn s" onclick="feeChoice('me')">${L2("I'll pay it instead",'በምትኩ እኔ እከፍለዋለሁ')}</button></div>`;
    return h+'</div>'}
   if(m.kind=='exchange_decline')return `<div class="sysb">\u274C ${L2('Exchange declined.','መለዋወጡ ውድቅ ሆኗል።')}</div>`;
+  if(m.kind=='text'&&mt.relogin&&!m.deleted){const oid=mt.order,again=ms.slice(i+1).some(x=>x.kind=='text'&&x.meta&&x.meta.relogin&&x.meta.order==oid);let sent=0;try{sent=+localStorage['rls'+oid]||0}catch(e){}
+   const bub=`<div class="tb in">${E(m.body)}<span class="tt">${t}</span></div>`;
+   if(again)return bub;
+   if(sent&&sent>new Date(m.created_at).getTime())return bub+`<div class="sysb">✅ ${L2('Login sent. Thank you!','መግቢያው ተልኳል። እናመሰግናለን!')}</div>`;
+   return bub+`<div class="sysb kcx"><b>\u{1F511} ${L2('Send the correct login','ትክክለኛውን መግቢያ ይላኩ')}</b><div class="prq"><input id="rle${oid}" type="email" autocomplete="off" placeholder="${L2('Account email','የአካውንት ኢሜል')}" value="${E(($('rle'+oid)||{}).value||'')}"><input id="rlp${oid}" autocomplete="off" placeholder="${L2('Account password','የአካውንት ይለፍ ቃል')}" value="${E(($('rlp'+oid)||{}).value||'')}"><button class="btn" onclick="chatSendLogin(${oid})">${L2('Send login','መግቢያ ላክ')}</button></div></div>`}
   if(m.kind=='code_req'){let h=`<div class="sysb">\u{1F510} ${E(m.body)}`;if(!done(i,'code_sent',mt.catalog_id,mt.stage))h+=`<div class="prq"><input id="cr${m.id}" readonly onclick="openCodeFull(${m.id})" autocomplete="one-time-code" inputmode="numeric" placeholder="${L2('Tap to enter the code','ኮድ ለማስገባት ይንኩ')}"></div><div class="cdhint">\u23f1 ${L2('Codes usually expire in about 3 minutes.','ኮዶች አብዛኛውን ጊዜ በ3 ደቂቃ ያልቃሉ።')} <a href="#" onclick="askNewCode();return false">${L2('Code expired? Ask for a new one','ኮዱ አልቋል? አዲስ ይጠይቁ')}</a></div>`;return h+'</div>'}
   if(m.kind=='cred_req'){let h=`<div class="sysb">\u{1F511} ${E(m.body)}`;if(!done(i,'creds_sent',mt.catalog_id,null))h+=`<div class="prq"><input id="ce${m.id}" type="email" autocomplete="off" placeholder="${L2('Account email','የአካውንት ኢሜል')}"><input id="cp${m.id}" autocomplete="off" placeholder="${L2('Account password','የአካውንት ይለፍ ቃል')}"><button class="btn" onclick="sendCreds(${m.id})">${L2('Send login details','መግቢያ ላክ')}</button></div>`;return h+'</div>'}
   if(m.kind=='code_sent'||m.kind=='creds_sent')return `<div class="sysb">\u2705 ${L2(m.kind=='code_sent'?'Code sent.':'Login details sent.',m.kind=='code_sent'?'ኮዱ ተልኳል።':'መግቢያው ተልኳል።')}</div>`;
@@ -956,6 +961,14 @@ async function status(code,p){
  await d()}
 async function promo(id){const c=C.find(x=>x.id==id),v=($('pr').value||'').trim();if(!v){$('pm').textContent='';$('tt').textContent=c.price+' ETB';return}
  const r=await sb.rpc('check_promo',{p_code:v}),d=r.data&&r.data.discount;$('pm').innerHTML=d?`<span class="disc">${VBH}<b>−${d} ETB (−${Math.min(100,Math.round(d*100/Math.max(c.price,1)))}%) ${L2('discount applied','ቅናሽ ተተግብሯል')}</b></span>`:L2('Invalid, expired or already used code.','ልክ ያልሆነ፣ ጊዜው ያለፈበት ወይም ቀድሞ ጥቅም ላይ የዋለ ኮድ።');$('tt').textContent=Math.max(c.price-(d||0),1)+' ETB'}
+async function chatSendLogin(oid){const e=(($('rle'+oid)||{}).value||'').trim(),w=(($('rlp'+oid)||{}).value||'').trim();if(!e||!w){toast(L2('Enter the email and password.','ኢሜል እና ይለፍ ቃል ያስገቡ።'));return}
+ if(window.RLBUSY)return;window.RLBUSY=1;try{const{data:o}=await sb.from('orders').select('code,phone').eq('id',oid).eq('user_id',U.id).maybeSingle();
+  if(!o){toast(L2('Could not find the order.','ትዕዛዙ አልተገኘም።'));return}
+  const r=await sb.rpc('update_login',{p_code:o.code,p_phone:o.phone,p_info:e+' '+w});
+  if(r.error||!r.data){toast(L2('Could not send, try again.','መላክ አልተቻለም፣ እንደገና ይሞክሩ።'));return}
+  try{localStorage['rls'+oid]=Date.now()}catch(x){}
+  try{pingAdmin('login',o.code)}catch(x){}
+  toast(L2('Login sent ✅','መግቢያው ተልኳል ✅'));if(window.MS)drawChat(window.MS)}finally{window.RLBUSY=0}}
 async function chatSendKc(oid){const i=$('kcm'+oid),v=((i&&i.value)||'').trim();if(!/^[A-Za-z0-9]{4,10}$/.test(v)){toast(L2('Enter the code.','ኮዱን ያስገቡ።'));return}
  if(window.KCBUSY)return;window.KCBUSY=1;try{const{data:o}=await sb.from('orders').select('code,phone').eq('id',oid).eq('user_id',U.id).maybeSingle();
   if(!o){toast(L2('Could not find the order.','ትዕዛዙ አልተገኘም።'));return}
