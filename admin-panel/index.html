@@ -364,6 +364,7 @@ function dealDetail(d){
  else if(st=='refund')bar=`<div class="abr">${bt('💸 Refund sent — close',`dlRefund(${d.id})`,'')}</div>`;
  else if(!closed)bar=`<div class="abr"><div class="warn" style="flex:1">⏳ ${({requested:d.kind=='buy'?'Buyer PAID. Waiting for the owner to accept':'Waiting for the owner to accept',login:'Waiting for the login details',code1:'Waiting for Code 1',code3:'Waiting for Code 3 (customer was notified)',pay:'Waiting for payment'})[st]||'Waiting'}</div></div>`;
  if(!closed&&st!='payout'&&st!='refund'){if(swap||st=='pay')bar+=`<div class="abr sm">${bt('🗑 Cancel deal',`dlCancel(${d.id})`)}</div>`;else bar+=`<div class="abr sm">${bt('💸 Refund buyer & cancel',`dlRefund(${d.id})`)}</div>`}
+ if(swap&&!closed&&!d.fee_payer&&['requested','login','ask1','code1','verify','code3'].includes(st))bar=`<div class="abr sm" style="flex-wrap:wrap"><div class="warn" style="flex:1 1 100%">💰 100 ETB fee: ask them in chat who pays</div>${bt('Exchanger pays',`dlAct(${d.id},'fee_buyer')`)}${bt('Owner pays',`dlAct(${d.id},'fee_seller')`)}${bt('Split 50/50',`dlAct(${d.id},'fee_split')`)}</div>`+bar;
  return{title:`D${d.id} · ${E(d.title||'Account deal')}`,sub:`${swap?'Exchange':'Buy'} · ${E(d.buyer_name||d.phone||'')}`,chip:chip(DLSTEP[st]||E(st),st=='done'?'g':closed?'r':(needsD(d)?'g':'')),body:b,bar}}
 /* ---------- CARDS + DETAIL SHEET ---------- */
 const oc=(k,id,ic,title,sub,amt,st,cls,hot)=>`<div class="oc${hot?' hot':''}" onclick="openSheet('${k}',${id})"><div class="oi">${ic}</div><div class="om"><b>${title}</b><small>${sub}</small></div><div class="or"><b>${amt}</b>${chip(st,cls)}</div></div>`;
@@ -420,7 +421,7 @@ function coinsV(){
 function coinsL(){const a=document.activeElement;if(a&&a.id==='cq'){const v=$('v'),y=v.scrollTop;const keep=CQ;coinsVkeep(a)}}
 function coinsVkeep(a){const s=a.selectionStart;coinsV();const n=$('cq');if(n){n.focus();try{n.setSelectionRange(s,s)}catch(e){}}}
 function sellCard(s){const md=s.mode=='swap'?'🔁 Exchange only':s.mode=='both'?'🛒🔁 Sale or exchange':'🛒 Sale';const FEE=s.mode=='swap'||s.fee_payer=='seller'?0:100;
- return `<div class="tk${s.status=='pending'?' need':''}"><div class="tkt"><div class="tki">🎮</div><div class="tkw"><b>${E(s.region||'Account')} · OVR ${E(s.overall||'-')}</b><small>#${s.id} · ✈️ ${E(s.tg||'—')} · ${ago(s.created_at)}</small></div>${s.mode=='swap'?'':`<div class="tka">${E(s.price)}<small>ETB</small></div>`}</div>
+ return `<div class="tk${s.status=='pending'?' need':''}"><div class="tkt"><div class="tki">🎮</div><div class="tkw"><b>${E(s.region||'Account')} · OVR ${E(s.overall||'-')}</b><small>#${s.id} · ✈️ ${E(s.tg||'—')} · ${ago(s.created_at)}</small></div>${s.mode=='swap'&&!(+s.price>0)?'':`<div class="tka">${s.mode=='swap'?'+':''}${E(s.price)}<small>ETB</small></div>`}</div>
  <div class="tkm">${md} · ${s.link_type=='google'?'Google linked':'Konami only'}</div>${s.descr?`<div class="note">${E(s.descr)}</div>`:''}
  <div class="thm">${(s.images||[]).map(u=>`<a href="${E(u)}" target="_blank"><img src="${E(u)}" loading="lazy"></a>`).join('')}</div>
  ${s.mode=='swap'?'':`<small class="sub">Buyers will pay ${(+s.price)+FEE} ETB · seller gets ${(+s.price)-(s.fee_payer=='seller'?100:0)} ETB · fee paid by ${s.fee_payer=='seller'?'<b>seller</b> (deducted)':'<b>buyer</b> (added)'}</small>`}
