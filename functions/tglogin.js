@@ -11,7 +11,7 @@ export async function onRequestPost({ request, env }) {
   const sig = hex(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
   if (sig !== u.hash || Date.now() / 1000 - Number(u.auth_date) > 86400) return J({ error: 'Telegram verification failed' }, 401);
   const SB = env.SUPABASE_URL, K = env.SUPABASE_SERVICE_KEY;
-  const H = { apikey: K, Authorization: 'Bearer ' + K, 'content-type': 'application/json' };
+  const H = { apikey: K, ...(String(K).startsWith('eyJ') ? { Authorization: 'Bearer ' + K } : {}), 'content-type': 'application/json' };
   const ex = await (await fetch(`${SB}/rest/v1/tg_links?tg_id=eq.${encodeURIComponent(u.id)}&select=user_id`, { headers: H })).json();
   const email = `tg${u.id}@telegram.efootballet.app`;
   const pw = hex(await crypto.subtle.digest('SHA-256', enc.encode(env.TG_PASS_SECRET + ':' + u.id)));
@@ -34,8 +34,17 @@ export async function onRequestPost({ request, env }) {
   await fetch(`${SB}/auth/v1/admin/users`, { method: 'POST', headers: H,
     body: JSON.stringify({ email, password: pw, email_confirm: true, user_metadata: { tg: u.username ? '@' + u.username : u.first_name } }) });
   const r = await fetch(`${SB}/auth/v1/token?grant_type=password`, { method: 'POST', headers: H, body: JSON.stringify({ email, password: pw }) });
-  const s = await r.json();
-  if (!s.access_token) return J({ error: 'Login failed' }, 500);
+  let s = await r.json().catch(() => ({}));
+  const why = String(s.error_description || s.msg || s.error || '').slice(0, 120);
+  if (!s.access_token) {
+    // Password sign-in failed (e.g. the secret changed): sign in with a one-time link instead.
+    const gl = await (await fetch(`${SB}/auth/v1/admin/generate_link`, { method: 'POST', headers: H,
+      body: JSON.stringify({ type: 'magiclink', email }) })).json().catch(() => ({}));
+    const th = gl.hashed_token || (gl.properties && gl.properties.hashed_token);
+    if (th) s = await (await fetch(`${SB}/auth/v1/verify`, { method: 'POST', headers: { apikey: K, 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'magiclink', token_hash: th }) })).json().catch(() => ({}));
+  }
+  if (!s.access_token || !s.user) return J({ error: 'Login failed' + (why ? ' (' + why + ')' : ' (check SUPABASE_URL / SUPABASE_SERVICE_KEY)') }, 500);
   if (Array.isArray(ex) && ex.length && ex[0].user_id !== s.user.id)
     return J({ error: 'This Telegram is already linked to another account. Log in with that account.' }, 409);
   await fetch(`${SB}/rest/v1/tg_links?on_conflict=user_id`, { method: 'POST', headers: { ...H, Prefer: 'resolution=merge-duplicates' },
