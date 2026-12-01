@@ -284,9 +284,9 @@ const coinOrders=()=>D.orders.filter(o=>o.cat==='ef');
 const saleOrders=()=>D.orders.filter(o=>['account','player'].includes(o.cat)&&o.catalog_id);
 const listing=id=>D.cat.find(l=>l.id==id)||{};
 function mk(ref){const o={};(D.steps||[]).forEach(m=>{const x=m.meta;if(x&&x.ref===ref&&x.step&&!o[x.step])o[x.step]=m.created_at});return o}
-async function note(uid,text,ref,step){ // message to a customer; with ref+step it is also the saved progress mark
+async function note(uid,text,ref,step,xm){ // message to a customer; with ref+step it is also the saved progress mark
  if(!uid){alert('No user account found for this person.');return false}
- const{data,error}=await sb.rpc('notify_user',{p_user:uid,p_text:text,p_kind:'text',p_meta:ref?{adm:1,ref,step}:{adm:1}});
+ const{data,error}=await sb.rpc('notify_user',{p_user:uid,p_text:text,p_kind:'text',p_meta:Object.assign(ref?{adm:1,ref,step}:{adm:1},xm||{})});
  if(error){alert('Failed: '+error.message);return false}pingPush(data);return true}
 const act=async fn=>{if(BUSY)return;BUSY=1;try{await fn();await load()}catch(e){alert('Error: '+(e.message||e))}finally{BUSY=0;paint()}};
 
@@ -295,14 +295,14 @@ function setNav(t){document.querySelectorAll('#nav button').forEach(b=>b.classLi
 function premFrame(f){try{const d=f.contentDocument;if(!d||!d.head||d.getElementById('pfx'))return;const st=d.createElement('style');st.id='pfx';st.textContent='@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes rpl{to{transform:scale(3.6);opacity:0}}@keyframes gShift{to{background-position:260% 0}}@keyframes bdPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes ring{0%,100%{box-shadow:0 0 0 0 #F2B70566}60%{box-shadow:0 0 0 8px #F2B70500}}.btn{position:relative;overflow:hidden}.rpl{position:absolute;border-radius:50%;width:90px;height:90px;margin:-45px 0 0 -45px;background:radial-gradient(circle,#ffffff99,#ffffff00 70%);transform:scale(0);animation:rpl .65s ease-out forwards;pointer-events:none}.udot{animation:bdPulse 1.8s ease-in-out infinite}.mrow,.box.o,.box{animation:slideUp .45s both}.mrow{transition:transform .25s}.mrow:active{transform:scale(.98)}.mrow.xv{animation:slideUp .45s both,ring 2.4s ease-out infinite}h1{background:linear-gradient(100deg,#fff 0%,#ffe08a 40%,#F2B705 60%,#fff 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gShift 5s linear infinite}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}';d.head.appendChild(st);d.addEventListener('pointerdown',function(e){const b=e.target.closest&&e.target.closest('.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),x=d.createElement('span');x.className='rpl';x.style.left=(e.clientX-r.left)+'px';x.style.top=(e.clientY-r.top)+'px';b.appendChild(x);setTimeout(function(){x.remove()},700)},{passive:true})}catch(e){}}
 function fixMsgFrame(){try{const d=$('fm').contentDocument;if(!d||!d.head||d.getElementById('shellfix'))return;const st=d.createElement('style');st.id='shellfix';st.textContent='.cin{align-items:center!important}.cin input{flex:1!important;width:auto!important;margin:0!important;min-width:0!important;border-radius:24px!important}.cin .btn{width:46px!important;height:46px!important;flex:none!important;margin:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important}.cin .btn::after{display:none!important}.chh .btn{width:auto!important;margin:0!important}.cms{padding-bottom:130px!important}';d.head.appendChild(st)}catch(e){}}
 function frame(id,src){const f=$(id);if(f.getAttribute('src')!==src)f.src=src;return f}
-function go(t,hash){t=({todo:'home',hist:'coins',sales:'accounts',swaps:'accounts',chat:'home'})[t]||t;cur=t;setNav(t==='rpt'||t==='classic'||t==='pset'||t==='refd'?'more':t);const fr=t==='chat'||t==='classic';
+function go(t,hash){t=({todo:'home',hist:'coins',sales:'accounts',swaps:'accounts',chat:'home'})[t]||t;cur=t;setNav(t==='rpt'||t==='classic'||t==='pset'||t==='refd'||t==='news'?'more':t);const fr=t==='chat'||t==='classic';
  $('v').hidden=fr;$('fm').hidden=t!=='chat';$('fo').hidden=t!=='classic';
  if(t==='chat')frame('fm','/adminmsg.html?v='+BUILD);
  if(t==='classic')frame('fo','/admin.html?v='+BUILD+'#'+(hash||'delivered'));
  if(!fr){$('v').scrollTop=0;if(t==='rpt')RC=null;paint();const v=$('v');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');clearTimeout(window.ENT);window.ENT=setTimeout(()=>v.classList.remove('enter'),900)}
  history.replaceState(null,'','#'+(t==='classic'?'more':t))}
 function paint(){if(!ME)return;const a=document.activeElement;if(a&&a.closest&&a.closest('#v')&&/INPUT|TEXTAREA/.test(a.tagName))return;
- const y=$('v').scrollTop;if(cur==='rpt'){if(!RC)rptLoad();sheetPaint();return}({home:homeV,coins:coinsV,accounts:accV,more,pset:psetV,refd:refdV}[cur]||(()=>{}))();sheetPaint();$('v').scrollTop=y}
+ const y=$('v').scrollTop;if(cur==='rpt'){if(!RC)rptLoad();sheetPaint();return}({home:homeV,coins:coinsV,accounts:accV,more,pset:psetV,refd:refdV,news:newsV}[cur]||(()=>{}))();sheetPaint();$('v').scrollTop=y}
 async function tick(){if(!ME||document.hidden)return;try{await load();if(cur==='accounts'||cur==='home')await swapRefresh();paint()}catch(e){}}
 function tg(id){OPEN[id]=!OPEN[id];if(OPEN[id]&&cur==='accounts')swapRefresh().then(paint);paint()}
 
@@ -422,11 +422,11 @@ function coinsL(){const a=document.activeElement;if(a&&a.id==='cq'){const v=$('v
 function coinsVkeep(a){const s=a.selectionStart;coinsV();const n=$('cq');if(n){n.focus();try{n.setSelectionRange(s,s)}catch(e){}}}
 function sellCard(s){const md=s.mode=='swap'?'🔁 Exchange only':s.mode=='both'?'🛒🔁 Sale or exchange':'🛒 Sale';const FEE=s.mode=='swap'||s.fee_payer=='seller'?0:100;
  return `<div class="tk${s.status=='pending'?' need':''}"><div class="tkt"><div class="tki">🎮</div><div class="tkw"><b>${E(s.region||'Account')} · OVR ${E(s.overall||'-')}</b><small>#${s.id} · ✈️ ${E(s.tg||'—')} · ${ago(s.created_at)}</small></div>${s.mode=='swap'&&!(+s.price>0)?'':`<div class="tka">${s.mode=='swap'?'+':''}${E(s.price)}<small>ETB</small></div>`}</div>
- <div class="tkm">${md} · ${s.link_type=='google'?'Google linked':'Konami only'}</div>${s.descr?`<div class="note">${E(s.descr)}</div>`:''}
+ <div class="tkm">${md} · ${s.link_type=='google'?'Google linked':'Konami only'}</div>${s.link_type=='google'?`<div class="warn" style="margin:6px 0">🎥 Google-linked: watch the proof video in this seller's chat (Support) before listing. If it is missing or fake, reject.</div>`:''}${s.descr?`<div class="note">${E(s.descr)}</div>`:''}
  <div class="thm">${(s.images||[]).map(u=>`<a href="${E(u)}" target="_blank"><img src="${E(u)}" loading="lazy"></a>`).join('')}</div>
  ${s.mode=='swap'?'':`<small class="sub">Buyers will pay ${(+s.price)+FEE} ETB · seller gets ${(+s.price)-(s.fee_payer=='seller'?100:0)} ETB · fee paid by ${s.fee_payer=='seller'?'<b>seller</b> (deducted)':'<b>buyer</b> (added)'}</small>`}
- ${s.status=='pending'?`<div class="abr" style="margin-top:12px">${bt('✅ List it',`apS(${s.id},${+s.price||0},'${E(s.mode||'sale')}','${s.fee_payer=='seller'?'seller':'buyer'}')`,'')}${bt('❌ Reject',`rjS(${s.id})`)}</div>`:`<div style="margin-top:8px">${chip(s.status=='approved'||s.status=='listed'?'Listed':E(s.status),s.status=='rejected'?'r':'g')}</div>`}</div>`}
-async function apS(id,p,md,fp){const FEE=md=='swap'||fp=='seller'?0:100,v=(+p)+FEE;if(!confirm('Seller price: '+p+' ETB\nBuyer price: '+v+' ETB ('+(fp=='seller'?'fee deducted from seller':'seller price + '+FEE+' fee')+')\nSeller receives: '+(v-(md=='swap'?0:100))+' ETB\n\nList it?'))return;const r=await sb.rpc('approve_sale',{p_id:id,p_price:+v});if(r.error){alert('Failed: '+r.error.message);return}SUBT=0;await load();subLoad()}
+ ${s.status=='pending'?`<div class="abr" style="margin-top:12px">${bt('✅ List it',`apS(${s.id},${+s.price||0},'${E(s.mode||'sale')}','${s.fee_payer=='seller'?'seller':'buyer'}','${s.link_type=='google'?'g':''}')`,'')}${bt('❌ Reject',`rjS(${s.id})`)}</div>`:`<div style="margin-top:8px">${chip(s.status=='approved'||s.status=='listed'?'Listed':E(s.status),s.status=='rejected'?'r':'g')}</div>`}</div>`}
+async function apS(id,p,md,fp,lt){const FEE=md=='swap'||fp=='seller'?0:100,v=(+p)+FEE;if(lt=='g'&&!confirm('GOOGLE-LINKED account.\nDid you watch the proof video and is it real?\n\nOK = yes, continue.'))return;if(!confirm('Seller price: '+p+' ETB\nBuyer price: '+v+' ETB ('+(fp=='seller'?'fee deducted from seller':'seller price + '+FEE+' fee')+')\nSeller receives: '+(v-(md=='swap'?0:100))+' ETB\n\nList it?'))return;const r=await sb.rpc('approve_sale',{p_id:id,p_price:+v});if(r.error){alert('Failed: '+r.error.message);return}SUBT=0;await load();subLoad()}
 async function rjS(id){if(!confirm('Reject this request?'))return;const r=await sb.rpc('reject_submission',{p_id:id});if(r.error){alert('Failed: '+r.error.message);return}SUBT=0;await load();subLoad()}
 function accV(){subLoad();
  const L=items().filter(x=>x.k!='o').sort((a,b)=>(b.need?1:0)-(a.need?1:0)||b.ts-a.ts),pend=SUBS.filter(s=>s.status=='pending'),hist=SUBS.filter(s=>s.status!='pending').slice(0,15);
@@ -549,6 +549,8 @@ async function ordAct(id,a){if(a=='no'&&!confirm('Reject this order?'))return;ac
  const{data,error}=await sb.rpc(fn,args);if(error||!data)alert('Failed (maybe another admin already did it)')})}
 async function fa(id){if(!confirm('Approve this order anyway?'))return;act(async()=>{const r=await sb.rpc('force_approve',{p_id:id});if(r.error)alert('Failed')})}
 async function askCoin(id,ct){act(async()=>{const o=D.orders.find(x=>x.id==id);
+ if(o.user_id&&!D.ready[o.code]&&!o.code_req&&!(window.RQ&&RQ[o.id])){if(confirm("The customer has not said they are ready.\n\nOK = send 'Are you ready?' first (recommended)\nCancel = ask for the code now")){
+  if(await note(o.user_id,'\u{1F7E2} Are you ready? Tell us when you are ready and we will ask for the code now. (ዝግጁ ሲሆኑ ይንገሩን፣ ኮዱን አሁን እንጠይቃለን።)',null,null,{ready_q:o.id})){window.RQ=window.RQ||{};RQ[o.id]=1;alert("Sent. When the customer taps 'I am ready' you will see 🟢 ready, then tap Ask Code.")}return}}
  const{data,error}=await sb.rpc('request_code',{p_id:id});if(error||!data){alert('Could not request the code');return}
  if(!o.user_id){alert('Code requested, but this is a guest order, so no message was sent.');return}
  await note(o.user_id,CASK[ct]+' Konami sent it to your email. Open this chat or Profile > My orders and enter it.')})}
@@ -682,10 +684,30 @@ function swapCase(c){
 function refdV(){const q=coinOrders().filter(o=>o.status=='rejected'),s=saleOrders().filter(o=>o.status=='rejected'),d=(D.deals||[]).filter(x=>x.status=='cancelled');
  const n=q.length+s.length+d.length;
  $('v').innerHTML=`<button class="bk" onclick="go('more')">\u2039 More</button><h2 class="t">\u21A9\uFE0F Refunded</h2>${n?`${q.length?`<div class="sech"><b>Coins</b><span>${q.length}</span></div>${q.map(coinCard).join('')}`:''}${d.length||s.length?`<div class="sech"><b>Accounts</b><span>${d.length+s.length}</span></div>${d.map(dealCard).join('')}${s.map(saleCard).join('')}`:''}`:'<div class="empty"><div>\u2728</div><b>Nothing here</b></div>'}`}
+let NWD=null,NWI='';
+async function newsLoad(){const{data,error}=await sb.from('news').select('*').order('id',{ascending:false});if(error){$('v').innerHTML='<p class="sub" style="text-align:center;margin:40px 0">Run <b>news.sql</b> in Supabase first.</p>';return}NWD=data||[];if(cur==='news')newsV()}
+function newsV(){if(!NWD){$('v').innerHTML='<p class="sub" style="text-align:center;margin:40px 0">Loading…</p>';newsLoad();return}
+ const K={thu:'Thursday pack',mon:'Monday pack',manager:'Manager',news:'News'},now=Date.now();
+ $('v').innerHTML=`<button class="bk" onclick="go('more')">‹ More</button><h2 class="t">🔥 Packs & news</h2>
+ <div class="box2"><b>➕ Add</b><select id="nk" style="width:100%;margin:8px 0">${Object.entries(K).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
+ <input id="nt" placeholder="Title (e.g. Arsenal FC)" autocomplete="off" style="width:100%;margin:4px 0"><input id="ns" placeholder="Small line (e.g. Big Time & Epic)" autocomplete="off" style="width:100%;margin:4px 0"><input id="np" placeholder="Price (e.g. x1 100 · x10 900 coins)" autocomplete="off" style="width:100%;margin:4px 0">
+ <label class="sub" style="display:block;margin:8px 0 4px">Ends at</label><input id="ne" type="datetime-local" style="width:100%"><label class="sub" style="display:block;margin:10px 0 4px">Screenshot / photo</label><input id="nf" type="file" accept="image/*" onchange="newsPrev(this)" style="width:100%"><img id="nprev" style="display:none;width:100%;border-radius:14px;margin-top:8px">
+ <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input id="nn" type="checkbox" checked style="width:auto;margin:0"> Notify customers now (push + Telegram)</label><button class="btn" id="nsv" onclick="newsSave(this)">Publish</button></div>
+ ${(NWD||[]).map(x=>`<div class="box2" style="display:flex;gap:10px;align-items:center">${x.img?`<img src="${E(x.img)}" style="width:84px;height:48px;object-fit:cover;border-radius:10px">`:''}<div style="flex:1;min-width:0"><b>${E(x.title)}</b><br><small class="sub">${K[x.kind]||''} · ${x.ends_at?(new Date(x.ends_at)<now?'ended':'ends '+new Date(x.ends_at).toLocaleString()):'no end'}</small></div><button class="btn s" onclick="newsDel(${x.id})">Delete</button></div>`).join('')}`}
+async function newsPrev(i){const f=i.files[0],p=$('nprev');if(!f){p.style.display='none';return}NWI=await newsImg(f);p.src=NWI;p.style.display='block'}
+function newsImg(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),n=new Image();n.onload=()=>{const k=Math.min(1,1000/n.width),c=document.createElement('canvas');c.width=Math.round(n.width*k);c.height=Math.round(n.height*k);c.getContext('2d').drawImage(n,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8))};n.onerror=no;n.src=u})}
+async function newsSave(b){const t=$('nt').value.trim();if(t.length<2){alert('Write a title');return}if(!NWI){alert('Choose a photo');return}
+ b.disabled=true;const e=$('ne').value?new Date($('ne').value).toISOString():null;
+ const{error}=await sb.rpc('admin_news_save',{p_id:null,p_kind:$('nk').value,p_title:t,p_sub:$('ns').value.trim()||null,p_img:NWI,p_price:$('np').value.trim()||null,p_ends:e});
+ if(error){alert('Failed: '+error.message);b.disabled=false;return}
+ let msg='Published ✅';if($('nn').checked){try{const ss=(await sb.auth.getSession()).data.session;const x=await fetch('/notifyall',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+ss.access_token},body:JSON.stringify({text:'🔥 New on eFootballET: '+t+($('ns').value.trim()?' — '+$('ns').value.trim():'')+'\n'+(e?'Ends '+new Date(e).toLocaleString()+'\n':'')+'https://efootballet.store'})});const j=await x.json();msg+='\nSent to '+(j.push||0)+' phones and '+(j.telegram||0)+' Telegram users.'}catch(x){msg+='\n(Could not send the notification)'}}
+ alert(msg);NWI='';NWD=null;newsLoad()}
+async function newsDel(id){if(!confirm('Delete this?'))return;const{error}=await sb.rpc('admin_news_del',{p_id:id});if(error){alert('Failed');return}NWD=null;newsLoad()}
 function more(){const it=(ic,t,sub,c)=>`<button onclick="${c}"><span><b>${ic} ${t}</b><small>${sub}</small></span><span>›</span></button>`;
  $('v').innerHTML=`<h2 class="t">More</h2><div class="menu">
   ${it('📊','Report','Money, USDT, profit',"go('rpt')")}
   ${it('↩️','Refunded','Refunded and rejected orders',"go('refd')")}
+  ${it('🔥','Packs & news','Show on the website + notify customers',"go('news')")}
   ${it('💱','Payment settings','USDT address & rate, Chapa link',"go('pset')")}
   ${it('➕','Listings','Add / edit account listings',"go('classic','lst')")}
   ${it('🎟','Promo codes','Create and manage',"go('classic','codes')")}
