@@ -248,7 +248,9 @@ async function start(){
 /* ---------- data ---------- */
 let D={orders:[],convs:[],ready:{},xm:[],steps:[],cat:[],conv:null,subs:0,sc:{}},XS={sup:{},party:{},val:{}},CRD={},OPEN={},BUSY=0;
 const XK=['exchange_offer','exchange_accept','exchange_decline','verify_done','fee_sender','fee_ask','fee_agree','fee_decline'];
-async function load(){
+let PRF=[];async function loadPrf(){try{const r=await sb.from('proofs').select('*').order('id',{ascending:false}).limit(300);if(!r.error)PRF=r.data||[]}catch(e){}}
+function prfH(kind,ref,uid){const p=PRF.find(x=>x.kind==kind&&String(x.ref)==String(ref))||(uid?PRF.find(x=>x.kind==kind&&x.user_id==uid):null);if(!p)return `<div class="warn" style="margin:6px 0">🎥 No Google proof video was received. Reject it.</div>`;const u=sb.storage.from('chat').getPublicUrl(p.path).data.publicUrl;return `<div class="warn" style="margin:6px 0">🎥 Google proof video — watch it before you accept<video controls preload="metadata" playsinline style="width:100%;max-height:360px;border-radius:12px;margin-top:8px;background:#000" src="${E(u)}"></video></div>`}
+async function load(){loadPrf();
  const[o,c,r,xm,st,cat,cv,sb2,rm,dl]=await Promise.all([
   sb.from('orders').select('*').order('id',{ascending:false}).limit(300),
   sb.rpc('admin_convs'),sb.from('order_ready').select('*'),
@@ -422,7 +424,7 @@ function coinsL(){const a=document.activeElement;if(a&&a.id==='cq'){const v=$('v
 function coinsVkeep(a){const s=a.selectionStart;coinsV();const n=$('cq');if(n){n.focus();try{n.setSelectionRange(s,s)}catch(e){}}}
 function sellCard(s){const md=s.mode=='swap'?'🔁 Exchange only':s.mode=='both'?'🛒🔁 Sale or exchange':'🛒 Sale';const FEE=s.mode=='swap'||s.fee_payer=='seller'?0:100;
  return `<div class="tk${s.status=='pending'?' need':''}"><div class="tkt"><div class="tki">🎮</div><div class="tkw"><b>${E(s.region||'Account')} · OVR ${E(s.overall||'-')}</b><small>#${s.id} · ✈️ ${E(s.tg||'—')} · ${ago(s.created_at)}</small></div>${s.mode=='swap'&&!(+s.price>0)?'':`<div class="tka">${s.mode=='swap'?'+':''}${E(s.price)}<small>ETB</small></div>`}</div>
- <div class="tkm">${md} · ${s.link_type=='google'?'Google linked':'Konami only'}</div>${s.link_type=='google'?`<div class="warn" style="margin:6px 0">🎥 Google-linked: watch the proof video in this seller's chat (Support) before listing. If it is missing or fake, reject.</div>`:''}${s.descr?`<div class="note">${E(s.descr)}</div>`:''}
+ <div class="tkm">${md} · ${s.link_type=='google'?'Google linked':'Konami only'}</div>${s.link_type=='google'?prfH('sell',s.id,s.user_id||s.seller_id||s.uid):''}${s.descr?`<div class="note">${E(s.descr)}</div>`:''}
  <div class="thm">${(s.images||[]).map(u=>`<a href="${E(u)}" target="_blank"><img src="${E(u)}" loading="lazy"></a>`).join('')}</div>
  ${s.mode=='swap'?'':`<small class="sub">Buyers will pay ${(+s.price)+FEE} ETB · seller gets ${(+s.price)-(s.fee_payer=='seller'?100:0)} ETB · fee paid by ${s.fee_payer=='seller'?'<b>seller</b> (deducted)':'<b>buyer</b> (added)'}</small>`}
  ${s.status=='pending'?`<div class="abr" style="margin-top:12px">${bt('✅ List it',`apS(${s.id},${+s.price||0},'${E(s.mode||'sale')}','${s.fee_payer=='seller'?'seller':'buyer'}','${s.link_type=='google'?'g':''}')`,'')}${bt('❌ Reject',`rjS(${s.id})`)}</div>`:`<div style="margin-top:8px">${chip(s.status=='approved'||s.status=='listed'?'Listed':E(s.status),s.status=='rejected'?'r':'g')}</div>`}</div>`}
@@ -582,6 +584,7 @@ function saleCase(o){
  return `<div class="cs simple${OPEN[id]?' open':''}" data-id="${id}"><div class="csh" onclick="tg('${id}')"><div class="m"><b>🏷️ #${o.id} · ${E(l.title||o.product||'Account')}</b><small>Buy · Seller → Buyer · ${E(o.amount)} ETB · ${ago(o.created_at)}</small></div>${sBadge}<span class="ch">›</span></div><div class="csb">${b}</div></div>`}
 /* ---------- NEW DEALS ---------- */
 const DLSTEP={requested:'Owner decision',login:'Waiting for login',ask1:'Ask Code 1',code1:'Waiting Code 1',verify:'Press Verified',code3:'Waiting Code 3',pay:'Waiting for payment',handover:'Hand over',payout:'Pay the seller',refund:'Refund buyer',done:'Done',declined:'Declined',cancelled:'Cancelled'};
+function prfH0(d){return /Google linked/.test(String((d.offer||{}).note||''))||PRF.some(x=>x.kind=='deal'&&String(x.ref)==String(d.id))?prfH('deal',d.id,null):''}
 function dealCase(d){
  const id='d'+d.id,sec=d.secrets||{},S1=sec.seller||{},B1=sec.buyer||{},st=d.status,closed=['done','declined','cancelled'].includes(st);
  const n=['requested','login','ask1','code1','verify','code3','pay','handover','done'].indexOf(st);const stage=(k)=>n>k?'done':n==k?'now':'todo';
@@ -589,6 +592,7 @@ function dealCase(d){
  const off=d.offer||{};
  const sideSec=(nm,s)=>`<div><b>${nm}</b>${s.email||s.pass?loginH(s.email,s.pass):'<br><small class="sub">⏳ login not received</small>'}<div>Code 1: ${s.code1?codeH(s.code1):'<small class="sub">—</small>'}</div><div>Code 3: ${s.code3?codeH(s.code3):'<small class="sub">—</small>'}</div></div>`;
  let b=`<div class="pp"><b>🤝 ${E(d.title||'')} · ${d.kind=='buy'?'Buy '+E(d.price)+' ETB':'Exchange'+(d.mode&&d.mode!='even'?' · '+(d.mode=='buyer_adds'?'exchanger':'owner')+' adds '+E(d.amount)+' ETB':' · even')+' · fee: '+E(d.fee_payer||'—')}</b>${who('seller')}<br>${who('buyer')}${off.ovr?'<br>OVR: '+E(off.ovr):''}${off.note?'<br>'+E(off.note):''}</div>`;
+ b+=prfH0(d);
  if(d.kind=='swap'&&(off.images||[]).length)b+=`<div class="row">${bt('🖼 Exchanger screenshots',`dlImgs(${d.id},this)`)}</div><div id="di${d.id}"></div>`;
  b+=stp(1,'Owner accepts',n>0?'done':'now',n>0?'✅ Accepted':'⏳ Waiting for the owner'+(d.seller_id?'':' (eFootballET owns it)'));
  b+=stp(2,'Login'+(d.kind=='swap'?'s':''),n>1?'done':(n==1?'now':'todo'),`${sideSec('Owner account',S1)}${d.kind=='swap'?sideSec('Exchanger account',B1):''}`);
