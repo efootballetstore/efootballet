@@ -548,6 +548,8 @@ async function ordAct(id,a){if(a=='no'&&!confirm('Reject this order?'))return;ac
  const[fn,args]={ok:['review_order',{p_id:id,p_ok:true}],no:['review_order',{p_id:id,p_ok:false}],claim:['claim_order',{p_id:id}]}[a];
  const{data,error}=await sb.rpc(fn,args);if(error||!data)alert('Failed (maybe another admin already did it)')})}
 async function fa(id){if(!confirm('Approve this order anyway?'))return;act(async()=>{const r=await sb.rpc('force_approve',{p_id:id});if(r.error)alert('Failed')})}
+window.RQ=window.RQ||{};
+async function readyFirst(key,uids){if(RQ[key])return false;if(!confirm("Send 'Are you ready?' first?\n\nOK = send it now (recommended)\nCancel = ask for the code now"))return false;let ok=false;const ky='g'+Date.now();for(const u of uids){if(!u)continue;if(await note(u,'\u{1F7E2} Are you ready? Tell us when you are ready and we will ask for the code now. (ዝግጁ ሲሆኑ ይንገሩን፣ ኮዱን አሁን እንጠይቃለን።)',null,null,{ready_q:ky+Math.random().toString(36).slice(2,6),gen:1}))ok=true}if(ok){RQ[key]=1;alert("Sent. When they reply 'I am ready' in the chat, press the button again.")}return ok}
 async function askCoin(id,ct){act(async()=>{const o=D.orders.find(x=>x.id==id);
  if(o.user_id&&!D.ready[o.code]&&!o.code_req&&!(window.RQ&&RQ[o.id])){if(confirm("The customer has not said they are ready.\n\nOK = send 'Are you ready?' first (recommended)\nCancel = ask for the code now")){
   if(await note(o.user_id,'\u{1F7E2} Are you ready? Tell us when you are ready and we will ask for the code now. (ዝግጁ ሲሆኑ ይንገሩን፣ ኮዱን አሁን እንጠይቃለን።)',null,null,{ready_q:o.id})){window.RQ=window.RQ||{};RQ[o.id]=1;alert("Sent. When the customer taps 'I am ready' you will see 🟢 ready, then tap Ask Code.")}return}}
@@ -599,7 +601,7 @@ function dealCase(d){
  if(!closed)b+=`<div class="row">${bt('🗑 Cancel deal',`dlCancel(${d.id})`)}</div>`;
  const badge=st=='done'?chip('✅ Done','g'):st=='declined'||st=='cancelled'?chip('❌ '+DLSTEP[st],'r'):chip(DLSTEP[st],['ask1','verify','handover'].includes(st)?'g':'');
  return `<div class="cs simple${OPEN[id]?' open':''}" data-id="${id}"><div class="csh" onclick="tg('${id}')"><div class="m"><b>🤝 D${d.id} · ${E(d.title||'')}</b><small>${d.kind=='buy'?'Buy':'Exchange'} · ${E(d.buyer_name||d.phone||'')} → ${E(d.seller_name||'eFootballET')} · ${ago(d.created_at)}</small></div>${badge}<span class="ch">›</span></div><div class="csb">${b}</div></div>`}
-async function dlAct(id,a){act(async()=>{const r=await sb.rpc('deal_admin_step',{p_id:id,p_act:a});if(r.error)alert('Failed: '+r.error.message);else pingDeal(id)})}
+async function dlAct(id,a){if(a=='ask1'||a=='verified'){const d=(D.deals||[]).find(x=>x.id==id);if(d&&await readyFirst('d'+id+a,[d.seller_id,d.kind=='swap'?d.buyer_id:null]))return}act(async()=>{const r=await sb.rpc('deal_admin_step',{p_id:id,p_act:a});if(r.error)alert('Failed: '+r.error.message);else pingDeal(id)})}
 async function dlRefund(id){if(!confirm('Send the buyer his money back and cancel this deal? (Send the money back yourself first.)'))return;act(async()=>{const r=await sb.rpc('deal_admin_step',{p_id:id,p_act:'refund'});if(r.error)alert('Failed: '+r.error.message);else pingDeal(id)})}
 async function dlCancel(id){if(!confirm('Cancel this deal?'))return;act(async()=>{const r=await sb.rpc('deal_cancel',{p_id:id});if(r.error)alert('Failed: '+r.error.message)})}
 async function dlImgs(id,b){const d=(D.deals||[]).find(x=>x.id==id),el=$('di'+id);b.disabled=true;let h='';for(const p of (d.offer.images||[])){const{data}=await sb.storage.from('chat').createSignedUrl(p,300);if(data)h+=`<img style="max-width:100%;border-radius:12px;margin-top:8px" src="${data.signedUrl}">`}el.innerHTML=h||'Could not open';b.disabled=false}
@@ -619,7 +621,7 @@ const sellerOf=o=>listing(o.catalog_id).seller_id||null;
 async function sAskLogin(oid){act(async()=>{const o=D.orders.find(x=>x.id==oid),uid=sellerOf(o);if(!uid){alert('No seller linked to this listing');return}
  const{data,error}=await sb.rpc('admin_msg_user',{p_user:uid,p_text:'A buyer is interested in your account. Please send the account email and password below.',p_kind:'cred_req',p_meta:{catalog_id:o.catalog_id}});if(error){alert('Failed: '+error.message);return}pingPush(data);alert('Login request sent to the seller')})}
 async function sShow(c,b){b.disabled=true;const r=await sb.rpc('seller_creds',{p_catalog:c});b.disabled=false;if(r.error){alert('No seller login saved');return}CRD[c]=r.data;paint()}
-async function sAskCode(oid,n){act(async()=>{const o=D.orders.find(x=>x.id==oid),uid=sellerOf(o),stage=n==1?1:2;if(!uid){alert('No seller linked to this listing');return}
+async function sAskCode(oid,n){act(async()=>{const o=D.orders.find(x=>x.id==oid),uid=sellerOf(o),stage=n==1?1:2;if(!uid){alert('No seller linked to this listing');return}if(await readyFirst('s'+oid+n,[uid]))return;
  const{data,error}=await sb.rpc('admin_msg_user',{p_user:uid,p_text:CASK[n]+' Konami sent it to the account email. Enter it below.',p_kind:'code_req',p_meta:{catalog_id:o.catalog_id,stage}});if(error){alert('Failed: '+error.message);return}
  pingPush(data);sb.rpc('ask_seller_code',{p_catalog:o.catalog_id,p_stage:stage}).then(()=>{},()=>{});alert('Code '+n+' requested from the seller')})}
 async function sVerified(oid){if(!confirm('Mark this account as verified?'))return;act(async()=>{const o=D.orders.find(x=>x.id==oid);await note(o.user_id,'✅ The account you want to buy has been verified by eFootballET. We will ask you for payment shortly.','s'+oid,'verified')})}
@@ -746,4 +748,5 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
 window.addEventListener('message',e=>{if(e.data==='admin-refresh')load().then(paint)});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['home','coins','accounts','more','rpt'].includes(h)&&h!==cur&&ME)go(h)});
 start();
+if(!window.PNG){window.PNG=setInterval(()=>{try{if(!document.hidden)sb.rpc('admin_ping').then(()=>{},()=>{})}catch(e){}},60000);try{sb.rpc('admin_ping').then(()=>{},()=>{})}catch(e){}}
 </script></body></html>
