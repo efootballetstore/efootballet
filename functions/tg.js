@@ -3,16 +3,39 @@ export async function onRequestPost({ request, env }) {
   if (env.HOOK_SECRET && request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.HOOK_SECRET)
     return new Response('forbidden', { status: 403 });
   const u = await request.json().catch(() => null);
-  const m = u && u.message;
-  if (!m) return new Response('ok');
   const api = (method, body) => fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  // Everyone must be a member of our channel before using the bot (fails open if the bot cannot check).
+  const CH = env.CHANNEL || '@eFootballETstore', CH_URL = 'https://t.me/' + CH.replace('@', '');
+  const isMember = async (uid) => {
+    try {
+      const r = await (await api('getChatMember', { chat_id: CH, user_id: uid })).json();
+      if (!r.ok) return true;
+      const st = r.result.status;
+      return ['creator', 'administrator', 'member'].includes(st) || (st === 'restricted' && r.result.is_member);
+    } catch (e) { return true; }
+  };
+  const joinMsg = (chat) => api('sendMessage', { chat_id: chat,
+    text: '\u{1F512} Please join our channel first to use the bot.\nቦቱን ለመጠቀም መጀመሪያ ቻናላችንን ይቀላቀሉ።',
+    reply_markup: { inline_keyboard: [[{ text: '\u{1F4E2} Join eFootballET Store', url: CH_URL }], [{ text: '\u2705 I have joined', callback_data: 'joined' }]] } });
+  const cq = u && u.callback_query;
+  if (cq) {
+    if (cq.data === 'joined') {
+      const ok = await isMember(cq.from.id);
+      await api('answerCallbackQuery', { callback_query_id: cq.id, text: ok ? 'Thank you! \u2705' : 'You have not joined yet.', show_alert: !ok });
+      if (ok && cq.message) await api('sendMessage', { chat_id: cq.message.chat.id, text: 'Welcome to eFootballET! Best place for eFootball Coins in Ethiopia. Send your message here and we will reply soon.' });
+    }
+    return new Response('ok');
+  }
+  const m = u && u.message;
+  if (!m) return new Response('ok');
   const admin = String(env.ADMIN_CHAT), chat = String(m.chat.id);
   if (chat === admin) {
     const r = m.reply_to_message, id = r && ((r.text || r.caption || '').match(/\[(\d+)\]/) || [])[1];
     if (id && m.text) await api('sendMessage', { chat_id: id, text: m.text });
     return new Response('ok');
   }
+  if (m.chat.type === 'private' && m.from && !(await isMember(m.from.id))) { await joinMsg(chat); return new Response('ok'); }
   if (m.text === '/start') {
     await api('sendMessage', { chat_id: chat, text: 'Welcome to eFootballET! Best place for eFootball Coins in Ethiopia. Send your message here and we will reply soon.' });
     return new Response('ok');

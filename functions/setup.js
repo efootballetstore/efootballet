@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
   if (me.ok) {
     hook = await (await fetch(`https://api.telegram.org/bot${T}/setWebhook`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ url: url.origin + '/tg', secret_token: env.HOOK_SECRET, allowed_updates: ['message'] }) })).json();
+      body: JSON.stringify({ url: url.origin + '/tg', secret_token: env.HOOK_SECRET, allowed_updates: ['message', 'callback_query'] }) })).json();
   }
   return new Response(JSON.stringify({ bot: me.ok ? me.result.username : me, webhook: hook }, null, 1),
     { headers: { 'content-type': 'application/json' } });
