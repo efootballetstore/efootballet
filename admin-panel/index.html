@@ -74,6 +74,7 @@ h2.t{margin:2px 0 10px;font-size:20px}.sub{color:var(--h)}
 .stp.now .sth i{animation:ring 2.2s ease-out infinite}.stp.done .sth i{box-shadow:0 0 12px #22c3a666}
 .st{position:relative;overflow:hidden}.st.g{animation:glowTxt 2.4s ease-in-out infinite}
 .bd{animation:bdPulse 1.8s ease-in-out infinite}
+nav{overflow:visible}nav button.ctr{flex:none;width:66px;height:66px;margin:-26px 2px 0;border-radius:50%;background:#1b2133;border:2px solid #ffffff22;box-shadow:0 8px 22px #000a;animation:floaty 3s ease-in-out infinite}nav button.ctr.on{background:#F2B705;color:#1A1300;border-color:#F2B705;animation:floaty 3s ease-in-out infinite,ring 2.8s ease-out infinite}nav .ctr .ei{font-size:26px}@keyframes floaty{50%{transform:translateY(-4px)}}
 nav button.on{animation:ring 2.8s ease-out infinite}nav .ei{transition:transform .3s var(--ease)}nav button.on .ei{transform:translateY(-2px) scale(1.12)}
 .code{background:linear-gradient(100deg,#F2B705 0%,#fff3b0 40%,#F2B705 70%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gShift 4s linear infinite,glowTxt 2.2s ease-in-out infinite}
 .btn,.tile,.csh{position:relative;overflow:hidden}
@@ -197,8 +198,9 @@ h2.t .cimg{-webkit-text-fill-color:initial}
 <iframe id="fm" class="pane" hidden title="chat"></iframe>
 <iframe id="fo" class="pane" hidden title="classic"></iframe>
 <nav id="nav" hidden>
- <button data-t="home" onclick="go('home')"><i class="ei">🏠</i>Home<span class="bd" id="b1" hidden></span></button>
+ <button data-t="chat" onclick="go('chat')"><i class="ei">💬</i>Messages<span class="bd" id="b4" hidden></span></button>
  <button data-t="coins" onclick="go('coins')"><i class="ei">🪙</i>Coins<span class="bd" id="b2" hidden></span></button>
+ <button data-t="home" class="ctr" onclick="go('home')"><i class="ei">🏠</i>Home<span class="bd" id="b1" hidden></span></button>
  <button data-t="accounts" onclick="go('accounts')"><i class="ei">🎮</i>Accounts<span class="bd" id="b3" hidden></span></button>
  <button data-t="more" onclick="go('more')"><i class="ei">⚙️</i>More</button>
 </nav>
@@ -274,7 +276,7 @@ async function load(){loadPrf();
  await Promise.all(ids.map(async id=>{const q=await sb.rpc('seller_codes',{p_catalog:id});if(!q.error)D.sc[id]=q.data||{}}));
  // badges + new Konami code alerts
  const cn=coinOrders().filter(x=>['awaiting_review','approved'].includes(x.status)).length,sn=saleOrders().filter(x=>x.status!='delivered'&&x.status!='rejected').length,xn=swapCases().length+(D.deals||[]).filter(d=>!['done','declined','cancelled'].includes(d.status)&&(d.turn||[]).includes('admin')).length,un=D.convs.reduce((s,x)=>s+(+x.unread||0),0);
- [['b1',coinOrders().filter(needsC).length+sn+xn+(D.deals||[]).filter(needsD).length+(D.subs||0)],['b2',coinOrders().filter(needsC).length],['b3',sn+xn+(D.deals||[]).filter(needsD).length+(D.subs||0)]].forEach(([i,n])=>{$(i).textContent=n>99?'99+':n;$(i).hidden=!n});
+ [['b1',coinOrders().filter(needsC).length+sn+xn+(D.deals||[]).filter(needsD).length+(D.subs||0)],['b2',coinOrders().filter(needsC).length],['b3',sn+xn+(D.deals||[]).filter(needsD).length+(D.subs||0)],['b4',D.convs.reduce((a,x)=>a+(+x.unread||0),0)]].forEach(([i,n])=>{$(i).textContent=n>99?'99+':n;$(i).hidden=!n});
  document.title=(cn+sn+xn)?`(${cn+sn+xn}) eFootballET ADMIN`:'eFootballET ADMIN';
  let fresh=null;D.orders.forEach(x=>{if(x.status!='approved'||!x.kcode)return;const k=x.id+':'+x.kcode;if(!KSEEN[k]){KSEEN[k]=Date.now();fresh=x}});
  if(fresh){const ks=Object.entries(KSEEN).sort((a,b)=>b[1]-a[1]).slice(0,60);KSEEN=Object.fromEntries(ks);try{localStorage.kseen=JSON.stringify(KSEEN)}catch(e){}if(!document.hidden)showCode(fresh)}
@@ -297,7 +299,7 @@ function setNav(t){document.querySelectorAll('#nav button').forEach(b=>b.classLi
 function premFrame(f){try{const d=f.contentDocument;if(!d||!d.head||d.getElementById('pfx'))return;const st=d.createElement('style');st.id='pfx';st.textContent='@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes rpl{to{transform:scale(3.6);opacity:0}}@keyframes gShift{to{background-position:260% 0}}@keyframes bdPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes ring{0%,100%{box-shadow:0 0 0 0 #F2B70566}60%{box-shadow:0 0 0 8px #F2B70500}}.btn{position:relative;overflow:hidden}.rpl{position:absolute;border-radius:50%;width:90px;height:90px;margin:-45px 0 0 -45px;background:radial-gradient(circle,#ffffff99,#ffffff00 70%);transform:scale(0);animation:rpl .65s ease-out forwards;pointer-events:none}.udot{animation:bdPulse 1.8s ease-in-out infinite}.mrow,.box.o,.box{animation:slideUp .45s both}.mrow{transition:transform .25s}.mrow:active{transform:scale(.98)}.mrow.xv{animation:slideUp .45s both,ring 2.4s ease-out infinite}h1{background:linear-gradient(100deg,#fff 0%,#ffe08a 40%,#F2B705 60%,#fff 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gShift 5s linear infinite}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}';d.head.appendChild(st);d.addEventListener('pointerdown',function(e){const b=e.target.closest&&e.target.closest('.btn');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),x=d.createElement('span');x.className='rpl';x.style.left=(e.clientX-r.left)+'px';x.style.top=(e.clientY-r.top)+'px';b.appendChild(x);setTimeout(function(){x.remove()},700)},{passive:true})}catch(e){}}
 function fixMsgFrame(){try{const d=$('fm').contentDocument;if(!d||!d.head||d.getElementById('shellfix'))return;const st=d.createElement('style');st.id='shellfix';st.textContent='.cin{align-items:center!important}.cin input{flex:1!important;width:auto!important;margin:0!important;min-width:0!important;border-radius:24px!important}.cin .btn{width:46px!important;height:46px!important;flex:none!important;margin:0!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important}.cin .btn::after{display:none!important}.chh .btn{width:auto!important;margin:0!important}.cms{padding-bottom:130px!important}';d.head.appendChild(st)}catch(e){}}
 function frame(id,src){const f=$(id);if(f.getAttribute('src')!==src)f.src=src;return f}
-function go(t,hash){t=({todo:'home',hist:'coins',sales:'accounts',swaps:'accounts'})[t]||t;cur=t;setNav(t==='chat'||t==='rpt'||t==='classic'||t==='pset'||t==='refd'||t==='news'?'more':t);const fr=t==='chat'||t==='classic';
+function go(t,hash){t=({todo:'home',hist:'coins',sales:'accounts',swaps:'accounts'})[t]||t;cur=t;setNav(t==='rpt'||t==='classic'||t==='pset'||t==='refd'||t==='news'?'more':t);const fr=t==='chat'||t==='classic';
  $('v').hidden=fr;$('fm').hidden=t!=='chat';$('fo').hidden=t!=='classic';
  if(t==='chat')frame('fm','/adminmsg.html?v='+BUILD);
  if(t==='classic')frame('fo','/admin.html?v='+BUILD+'#'+(hash||'delivered'));
@@ -713,7 +715,6 @@ function more(){const it=(ic,t,sub,c)=>`<button onclick="${c}"><span><b>${ic} ${
  $('v').innerHTML=`<h2 class="t">More</h2><div class="menu">
   ${it('📊','Report','Money, USDT, profit',"go('rpt')")}
   ${it('↩️','Refunded','Refunded and rejected orders',"go('refd')")}
-  ${it('💬','Messages','All chats · Google proof videos',"go('chat')")}
   ${it('🔥','Packs & news','Show on the website + notify customers',"go('news')")}
   ${it('💱','Payment settings','USDT address & rate, Chapa link',"go('pset')")}
   ${it('➕','Listings','Add / edit account listings',"go('classic','lst')")}
