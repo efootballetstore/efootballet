@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
     reply_markup: { inline_keyboard: [[{ text: '\u{1F4E2} Join eFootballET Store', url: CH_URL }], [{ text: '\u2705 I have joined', callback_data: 'joined' }]] } });
   const SITE = 'https://efootballet.store';
   const menu = (chat) => api('sendMessage', { chat_id: chat,
-    text: '\u{1F44B} Welcome to eFootballET!\nThe first eFootball coin store and the only account marketplace in Ethiopia.\n\nChoose below, or just write your message here and our team will reply.\n\nእንኳን ደህና መጡ! በኢትዮጵያ የመጀመሪያው የኮይን ሱቅና ብቸኛው የአካውንት ገበያ።\nከታች ይምረጡ፣ ወይም መልዕክትዎን እዚህ ይጻፉ፤ ቡድናችን ይመልሳል።',
+    text: '\u{1F44B} Welcome to eFootballET!\nThe only and biggest eFootball account marketplace in Ethiopia.\n\nChoose below, or just write your message here and our team will reply.\n\nእንኳን ደህና መጡ! በኢትዮጵያ ብቸኛውና ትልቁ የeFootball አካውንት ገበያ።\nከታች ይምረጡ፣ ወይም መልዕክትዎን እዚህ ይጻፉ፤ ቡድናችን ይመልሳል።',
     reply_markup: { inline_keyboard: [
       [{ text: '\u{1FA99} Buy Coins \u00b7 ኮይን ግዛ', url: SITE + '/?go=coins' }],
       [{ text: '\u{1F3AE} Accounts: Buy \u00b7 Sell \u00b7 Exchange', url: SITE + '/?go=accounts' }],
