@@ -18,28 +18,35 @@ export async function onRequestPost({ request, env }) {
   const joinMsg = (chat) => api('sendMessage', { chat_id: chat,
     text: '\u{1F512} Please join our channel first to use the bot.\nቦቱን ለመጠቀም መጀመሪያ ቻናላችንን ይቀላቀሉ።',
     reply_markup: { inline_keyboard: [[{ text: '\u{1F4E2} Join eFootballET Store', url: CH_URL }], [{ text: '\u2705 I have joined', callback_data: 'joined' }]] } });
+  const SITE = 'https://efootballet.store';
+  const menu = (chat) => api('sendMessage', { chat_id: chat,
+    text: '\u{1F44B} Welcome to eFootballET!\nThe first eFootball coin store and the only account marketplace in Ethiopia.\n\nChoose below, or just write your message here and our team will reply.\n\nእንኳን ደህና መጡ! በኢትዮጵያ የመጀመሪያው የኮይን ሱቅና ብቸኛው የአካውንት ገበያ።\nከታች ይምረጡ፣ ወይም መልዕክትዎን እዚህ ይጻፉ፤ ቡድናችን ይመልሳል።',
+    reply_markup: { inline_keyboard: [
+      [{ text: '\u{1FA99} Buy Coins \u00b7 ኮይን ግዛ', url: SITE + '/?go=coins' }],
+      [{ text: '\u{1F3AE} Accounts: Buy \u00b7 Sell \u00b7 Exchange', url: SITE + '/?go=accounts' }],
+      [{ text: '\u{1F4AC} My messages', url: SITE + '/?msgs=1' }, { text: '\u{1F310} Website', url: SITE }],
+      [{ text: '\u{1F4E2} Our channel', url: CH_URL }]] } });
   const cq = u && u.callback_query;
   if (cq) {
     if (cq.data === 'joined') {
       const ok = await isMember(cq.from.id);
       await api('answerCallbackQuery', { callback_query_id: cq.id, text: ok ? 'Thank you! \u2705' : 'You have not joined yet.', show_alert: !ok });
-      if (ok && cq.message) await api('sendMessage', { chat_id: cq.message.chat.id, text: 'Welcome to eFootballET! Best place for eFootball Coins in Ethiopia. Send your message here and we will reply soon.' });
+      if (ok && cq.message) await menu(cq.message.chat.id);
     }
     return new Response('ok');
   }
   const m = u && u.message;
   if (!m) return new Response('ok');
   const admin = String(env.ADMIN_CHAT), chat = String(m.chat.id);
+  const cmd = String(m.text || '').trim().split(/\s+/)[0].split('@')[0].toLowerCase();
   if (chat === admin) {
+    if (cmd === '/start' || cmd === '/menu') { await menu(chat); return new Response('ok'); }
     const r = m.reply_to_message, id = r && ((r.text || r.caption || '').match(/\[(\d+)\]/) || [])[1];
     if (id && m.text) await api('sendMessage', { chat_id: id, text: m.text });
     return new Response('ok');
   }
   if (m.chat.type === 'private' && m.from && !(await isMember(m.from.id))) { await joinMsg(chat); return new Response('ok'); }
-  if (m.text === '/start') {
-    await api('sendMessage', { chat_id: chat, text: 'Welcome to eFootballET! Best place for eFootball Coins in Ethiopia. Send your message here and we will reply soon.' });
-    return new Response('ok');
-  }
+  if (cmd === '/start' || cmd === '/menu' || cmd === '/help') { await menu(chat); return new Response('ok'); }
   // Seller replies: (1) a price -> send final price (+100) to the buyer, (2) a code -> save it for the admin.
   let handled = false;
   const t = (m.text || '').trim();
