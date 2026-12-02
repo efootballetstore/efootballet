@@ -25,7 +25,8 @@ export async function onRequestPost({ request, env }) {
       [{ text: '\u{1FA99} Buy Coins \u00b7 ኮይን ግዛ', url: SITE + '/?go=coins' }],
       [{ text: '\u{1F3AE} Accounts: Buy \u00b7 Sell \u00b7 Exchange', url: SITE + '/?go=accounts' }],
       [{ text: '\u{1F4AC} My messages', url: SITE + '/?msgs=1' }, { text: '\u{1F310} Website', url: SITE }],
-      [{ text: '\u{1F4E2} Our channel', url: CH_URL }]] } });
+      [{ text: '\u{1F4E2} Channel', url: CH_URL }, { text: '\u{1F465} Group', url: 'https://t.me/Efbgroupet' }],
+      [{ text: '\u{1F451} Owner: @eFootballetsupport', url: 'https://t.me/eFootballetsupport' }]] } });
   const cq = u && u.callback_query;
   if (cq) {
     if (cq.data === 'joined') {
