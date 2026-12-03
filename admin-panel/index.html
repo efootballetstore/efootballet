@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>eFootballET ADMIN</title><meta name="robots" content="noindex">
-<link rel="manifest" href="/admin-panel/manifest.json"><meta name="theme-color" content="#120d2e">
+<link rel="manifest" href="/admin-panel/manifest.json"><meta name="theme-color" content="#0a0e17">
 <link rel="icon" href="/admin-panel/icon-192.png"><link rel="apple-touch-icon" href="/admin-panel/icon-192.png">
 <link rel="stylesheet" href="/style.css">
 <script>["contextmenu","selectstart","dragstart"].forEach(function(t){document.addEventListener(t,function(e){e.stopImmediatePropagation()},true)})</script>
@@ -192,7 +192,22 @@ h2.t .cimg{-webkit-text-fill-color:initial}
 .prg{height:5px;border-radius:9px;background:#ffffff14;margin-top:7px;overflow:hidden}
 .prg i{display:block;height:100%;background:linear-gradient(90deg,#22C3A6,#F2B705);border-radius:9px;transition:width .6s var(--ease)}
 .alt{width:auto!important;margin:0 0 8px!important;padding:7px 12px!important;font-size:12px!important}
-</style></head><body>
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>/* look = customer website */
+:root{--bg:#070a11;--b2:#0f1522;--l:#ffffff12}
+body{font-family:'Noto Sans Ethiopic','Outfit',system-ui,sans-serif;background:
+ radial-gradient(900px 520px at 90% -8%,#F2B7052b,transparent 62%),
+ radial-gradient(760px 520px at -12% 108%,#0e9f5a26,transparent 62%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150' viewBox='0 0 150 150'%3E%3Cg fill='none' stroke='%23F2B705' stroke-opacity='.11' stroke-width='3'%3E%3Ccircle cx='38' cy='38' r='17'/%3E%3Ccircle cx='38' cy='38' r='9'/%3E%3Ccircle cx='112' cy='112' r='17'/%3E%3Ccircle cx='112' cy='112' r='9'/%3E%3C/g%3E%3C/svg%3E"),
+ var(--bg);background-attachment:fixed}
+h1,h2,h3,.ah b,.big,.tile b,nav button{font-family:'Outfit','Noto Sans Ethiopic',system-ui,sans-serif}
+.ah{background:linear-gradient(180deg,#0b101b,#0a0e17ee)!important;background-size:auto!important;animation:none!important;border-bottom:1px solid #F2B70544!important;box-shadow:0 1px 0 #F2B70533,0 8px 24px #0008}
+.ah b{background:linear-gradient(90deg,#ffd96a,#F2B705);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tile,.menu button,.card,.dc,.box{background:linear-gradient(160deg,var(--b2),#0b101b)!important;border:1px solid #ffffff14!important;box-shadow:0 10px 26px #0007}
+iframe.pane{background:transparent}
+</style>
+</head><body>
 <div class="ah"><b>eFootballET ADMIN</b><span><small id="who"></small><button onclick="go('more')">⋯</button></span></div>
 <div id="v" class="pane"></div>
 <iframe id="fm" class="pane" hidden title="chat"></iframe>
@@ -719,7 +734,6 @@ function more(){const it=(ic,t,sub,c)=>`<button onclick="${c}"><span><b>${ic} ${
   ${it('💱','Payment settings','USDT address & rate, Chapa link',"go('pset')")}
   ${it('➕','Listings','Add / edit account listings',"go('classic','lst')")}
   ${it('🎟','Promo codes','Create and manage',"go('classic','codes')")}
-  ${it('📣','Broadcast','Message all members',"go('classic','bc')")}
   ${it('🔔','Notifications','Turn on / test','enablePush()')}
   ${it('🌐','Open customer site','efootballet.store',"location.href='/'")}
   ${it('🚪','Log out','','logout()')}</div>`}
