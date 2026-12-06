@@ -1087,7 +1087,7 @@ function privDeal(){if(!U)return account(L2('Log in to continue.','ለመቀጠ�
  <label>${L2('Screenshots (1-3)','ስክሪንሾቶች (1-3)')}</label><label class="xdrop" for="pdf"><span>\u{1F4F7}</span><b>${L2('Tap to add screenshots','ስክሪንሾት ለመጨመር ይንኩ')}</b><small id="pdfn">${L2('Up to 3 photos','እስከ 3 ፎቶ')}</small></label><input id="pdf" type="file" accept="image/*" multiple hidden onchange="pickShots(this,'PF',3,'pdft','pdfn')"><div class="xth" id="pdft"></div>
  </div>
  <div class="xs"><div id="pdpw"><label>${L2('Price (ETB)','ዋጋ (ብር)')}</label><input id="pdp" inputmode="numeric" placeholder="1000"></div><label>${L2('Note (optional)','ማስታወሻ (አማራጭ)')}</label><input id="pdn" placeholder="${L2('e.g. what you want in return','ለምሳሌ በምትኩ የሚፈልጉት')}"></div>
- <div class="xs"><div class="xh"><i>3</i><b>${L2('Other person (optional)','ሌላኛው ሰው (አማራጭ)')}</b></div><input id="pdw" placeholder="@username / Telegram"><p class="fs">${L2('Only for your own reference. You send them the link yourself.','ለራስዎ ማስታወሻ ብቻ ነው። ሊንኩን ራስዎ ይልኩላቸዋል።')}</p></div>
+ 
  <p class="er" id="pder"></p><button class="btn" id="pdg" onclick="pdMake()">${L2('Create deal link','የስምምነት ሊንክ ፍጠር')}</button>`);
  window.onpick_pdl=v=>{const e=$('pdvw');if(e)e.hidden=v!='google'};window.onpick_pdm=v=>{$('pdpw').hidden=v=='swap';$('pdrw').hidden=v=='swap'};window.onpick_pdd=v=>{$('pdah').textContent=v=='buyer'?L2('The account you are buying','የሚገዙት አካውንት'):L2('Your account','የእርስዎ አካውንት')};$('pdpw').hidden=true}
 async function pdMake(){const er=$('pder'),b=$('pdg'),ov='',m=$('pdm').value,rl=m=='sale'?$('pdd').value:'',buyer=rl=='buyer',pr=+(($('pdp').value||'').replace(/\D/g,''))||0,fs=(window.PF||[]).slice(0,3);
