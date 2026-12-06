@@ -1014,7 +1014,11 @@ async function send(id){
  const{data,error}=await sb.rpc('create_order',{p_id:id,p_info:info,p_phone:p,p_promo:($('pr')?.value||'').trim()||null});
  if(error){$('er').textContent=ERR[(error.message.match(/LOGIN|SOLD|ONCE|PROMO|BAD/)||['BAD'])[0]];$('go').disabled=false;return}
  localStorage.samph=p;save(data,p);if(c.cat=='account'){const rq=await sb.rpc('request_msg_id',{p_code:data});if(rq.data)pingPush(rq.data);requestSent();return}pingAdmin('order',data);const g=await sb.rpc('get_order',{p_code:data,p_phone:p});try{localStorage['usdq:'+data]=usdCoin(c)}catch(e){}pay(data,p,g.data?g.data.amount:c.price)}
+const TESTM=['reboysman@gmail.com','samiefbman@gmail.com'];
+async function testSkip(code){try{const{data,error}=await sb.rpc('test_pay_order',{p_code:code});if(error)throw error;window.TSK=0;toast('🧪 Test: payment skipped');location.reload()}catch(e){toast('Test skip failed: '+(e.message||e))}}
 function pay(code,p,price){
+ if(window.PMK!==code&&window.TSK!==code&&!window.TCH){window.TCH=1;sb.auth.getSession().then(r=>{window.TCH=0;const em=String((r.data.session&&r.data.session.user.email)||'').toLowerCase();if(TESTM.includes(em)){window.TSK=code;show(`<h1>🧪 Test</h1><div class="hint">ትዕዛዝ <b>${code}</b></div><p class="sub">የሙከራ አካውንት — ክፍያ መዝለል ይችላሉ።</p><button class="btn" style="display:block;width:100%;margin:10px 0" onclick="testSkip('${code}')">🧪 ክፍያ ዝለል (Test)</button><a class="lk" onclick="window.TSK='${code}';pay('${code}','${p}',${price})">ወደ መደበኛ ክፍያ ›</a>`,'')}else{window.TSK=code;pay(code,p,price)}}).catch(()=>{window.TCH=0;window.TSK=code;pay(code,p,price)});return}
+ if(window.TSK==code&&window.TCH===0&&false){}
  const X=window.PS||{};let U='';try{U=localStorage['usdq:'+code]||''}catch(e){}
  const NETS=[['uid','Bybit UID',X.usdt_uid],['poly','Polygon (PoS)',X.usdt_poly],['bsc','BSC (BEP20)',X.usdt_bsc]].filter(n=>n[2]);
  const hasU=false,hasC=!!X.chapa_url,multi=true;if(window.PMK!==code){window.PMK=code;window.PM=null}
