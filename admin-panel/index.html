@@ -294,8 +294,11 @@ async function needRc(did,kind,fn){let ok=false;try{ok=!!localStorage['rc'+kind+
 function sendReceipt(uid,label){if(!uid){alert('No user account found.');return}const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const me0=(await sb.auth.getSession()).data.session.user.id,path=me0+'/rcpt'+Date.now()+'.jpg';const u=await sb.storage.from('chat').upload(path,f,{contentType:f.type||'image/jpeg'});if(u.error)throw u.error;let r=await sb.rpc('notify_user',{p_user:uid,p_text:'🧾 '+label,p_kind:'image',p_meta:{path,adm:1,receipt:1}});if(r.error){const url=CFG.URL+'/storage/v1/object/public/chat/'+path;r=await sb.rpc('notify_user',{p_user:uid,p_text:'🧾 '+label+': '+url,p_kind:'text',p_meta:{adm:1,receipt:1}})}if(r.error)throw r.error;pingPush(r.data);try{const m=String(label).match(/^(\w+) receipt · Deal D(\d+)/);if(m)localStorage['rc'+m[1]+m[2]]=1}catch(x){}alert('Receipt sent ✅')}catch(e){alert('Could not send: '+(e.message||e))}};i.click()}
 let PRF=[];async function loadPrf(){try{const r=await sb.from('proofs').select('*').order('id',{ascending:false}).limit(300);if(!r.error)PRF=r.data||[]}catch(e){}}
 function prfH(kind,ref,uid){const p=PRF.find(x=>x.kind==kind&&String(x.ref)==String(ref))||(uid?PRF.find(x=>x.kind==kind&&x.user_id==uid):null);if(!p)return `<div class="warn" style="margin:6px 0">🎥 No Google proof video was received. Reject it.</div>`;const u=sb.storage.from('chat').getPublicUrl(p.path).data.publicUrl;return `<div class="warn" style="margin:6px 0">🎥 Google proof video — watch it before you accept<video controls preload="metadata" playsinline style="width:100%;max-height:360px;border-radius:12px;margin-top:8px;background:#000" src="${E(u)}"></video></div>`}
+const EVK=['ev_kind','ev','payout_deal','bx','adm','receipt','pw_deal','deal'];
+function isSys(m){const x=m&&m.meta;return !!(x&&typeof x=='object'&&EVK.some(k=>x[k]!=null))}
+function realFix(cs,ms){const by={};(ms||[]).forEach(m=>{(by[m.conv_id]=by[m.conv_id]||[]).push(m)});return (cs||[]).map(c=>{const a=by[c.id]||[];if(!a.length)return c;const u=+c.unread||0,r=a.filter(m=>!isSys(m)),l=r[0];return Object.assign({},c,{unread:a.slice(0,u).filter(m=>!isSys(m)).length,last_text:l?(l.kind=='image'?'\u{1F4F7} Photo':l.body):c.last_text,last_at:l?l.created_at:c.last_at})})}
 async function load(){loadPrf();loadRA();
- const[o,c,r,xm,st,cat,cv,sb2,rm,dl]=await Promise.all([
+ const[o,c,r,xm,st,cat,cv,sb2,rm,dl,um]=await Promise.all([
   sb.from('orders').select('*').order('id',{ascending:false}).limit(300),
   sb.rpc('admin_convs'),sb.from('order_ready').select('*'),
   sb.from('messages').select('conv_id,id,kind,sender_id,meta,created_at').in('kind',XK).order('id',{ascending:false}).limit(1500),
@@ -304,10 +307,10 @@ async function load(){loadPrf();loadRA();
   sb.from('conversations').select('*').limit(2000),
   sb.from('submissions').select('id').eq('status','pending').limit(100),
   sb.from('messages').select('meta,created_at').not('meta->>ready','is',null).order('id',{ascending:false}).limit(200),
-  sb.rpc('deal_admin_list')]);
+  sb.rpc('deal_admin_list'),sb.from('messages').select('conv_id,id,kind,body,meta,created_at').neq('role','admin').in('kind',['text','image']).order('id',{ascending:false}).limit(3000)]);
  D.deals=dl&&!dl.error?(dl.data||[]).filter(d=>!(d.kind=='buy'&&d.status=='pay'&&!(d.pays||[]).some(p=>p.order_status=='awaiting_review'||p.ok))):(D.deals||[]);
  if(o.error&&/JWT|auth/i.test(o.error.message||''))return login('Please log in again.');
- D.orders=o.data||D.orders;D.convs=c.data||D.convs;D.xm=xm.data||D.xm;D.steps=st.data||D.steps;D.cat=cat.data||D.cat;D.conv=cv.error?D.conv:(cv.data||null);D.subs=(sb2.data||[]).length;
+ D.orders=o.data||D.orders;D.convs=realFix(c.data||D.convs,um&&um.data);D.xm=xm.data||D.xm;D.steps=st.data||D.steps;D.cat=cat.data||D.cat;D.conv=cv.error?D.conv:(cv.data||null);D.subs=(sb2.data||[]).length;
  const ready={};(r.data||[]).forEach(x=>{ready[x.order_code]=x.ready_at});(rm.data||[]).forEach(x=>{const k=x.meta&&x.meta.ready;if(k&&!ready[k])ready[k]=x.created_at});D.ready=ready;
  let RS={};try{RS=JSON.parse(localStorage.rseen||'{}')}catch(e){}let nr=null;
  coinOrders().forEach(o=>{if(o.status!='approved')return;const t=ready[o.code];if(!t)return;const k=o.code+':'+t;if(!RS[k]){RS[k]=Date.now();if(Date.now()-new Date(t)<10*60000)nr=o}});
