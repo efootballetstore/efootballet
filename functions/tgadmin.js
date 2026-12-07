@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env }) {
       ready: '🙋 Customer is READY · ' + r,
       login: '👤 Login sent · ' + r,
       code: '🔐 CODE received · ' + r,
-      deal: w == 'login' ? '👤 Deal login sent · ' + D : (w == 'code1' || w == 'code3') ? '🔐 DEAL CODE sent (' + w + ') · ' + D : '🤝 New deal · ' + D,
+      deal: w == 'chat' ? '💬 Customer MESSAGE · ' + D : w == 'login' ? '👤 Deal login sent · ' + D : (w == 'code1' || w == 'code3') ? '🔐 DEAL CODE sent (' + w + ') · ' + D : '🤝 New deal · ' + D,
       exp: '⌛ CODE EXPIRED, send a new one · ' + D,
       ev: ({ deal_ok: '✅ Buyer got the account', deal_bad: '⚠️ WRONG ACCOUNT reported', deal_paid: '💚 Seller got the money', order_ok: '✅ Customer got the coins' }[w] || '📩 Customer update') + ' · ' + (w.startsWith('order') ? r : D),
       bx: '📧 Buyer step (' + (w || 'update') + ') · ' + D,
