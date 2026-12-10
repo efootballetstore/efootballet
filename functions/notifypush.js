@@ -26,6 +26,10 @@ export async function onRequestPost({ request, env }) {
     const ms = await (await fetch(`${SB}/rest/v1/messages?id=eq.${Number(msg_id)}&select=id,conv_id,sender_id,role,kind`, { headers: H })).json();
     const m = ms && ms[0];
     if (!m || m.sender_id !== uid) return json({ error: 'msg' }, 403);
+    // the database trigger (/notifymsg) may already have notified for this message
+    const dd = await fetch(`${SB}/rest/v1/admin_notified`, { method: 'POST', headers: { ...H, 'content-type': 'application/json', Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify({ k: 'pm:' + m.id }) });
+    const di = await dd.json();
+    if (!(Array.isArray(di) && di.length)) return json({ sent: 0, dup: true });
     const cs = await (await fetch(`${SB}/rest/v1/conversations?id=eq.${m.conv_id}&select=kind,buyer_id,seller_id`, { headers: H })).json();
     const c = cs && cs[0];
     if (!c) return json({ sent: 0, why: 'no-conv' });
