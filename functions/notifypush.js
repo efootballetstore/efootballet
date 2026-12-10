@@ -1,3 +1,4 @@
+import { sendFcm } from './_fcm.js';
 // POST /notifypush  { msg_id }   (Authorization: Bearer <user access token>)
 // Sends a web-push "you have a new message" to the other side of a conversation.
 // Needs env vars: VAPID_PUBLIC (base64url public key) and VAPID_PRIVATE_JWK (private key as JSON).
@@ -16,13 +17,12 @@ async function vapidAuth(env, endpoint) {
 export async function onRequestPost({ request, env }) {
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
   try {
-    if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE_JWK) return json({ sent: 0, reason: 'no-keys' });
     const SB = env.SUPABASE_URL, K = env.SUPABASE_SERVICE_KEY;
     const H = { apikey: K, Authorization: 'Bearer ' + K };
     const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: K, Authorization: request.headers.get('authorization') || '' } });
     if (!u.ok) return json({ error: 'auth' }, 401);
     const uid = (await u.json()).id;
-    const { msg_id } = await request.json();
+    const { msg_id, want } = await request.json();
     const ms = await (await fetch(`${SB}/rest/v1/messages?id=eq.${Number(msg_id)}&select=id,conv_id,sender_id,role,kind`, { headers: H })).json();
     const m = ms && ms[0];
     if (!m || m.sender_id !== uid) return json({ error: 'msg' }, 403);
@@ -45,6 +45,19 @@ export async function onRequestPost({ request, env }) {
     to = to.filter((x) => x && x !== uid);
     if (!to.length) return json({ sent: 0, why: 'no-recipient', kind: c.kind, role: m.role });
 
+    // app (Android) push first
+    let fcm = 0;
+    try {
+      const toAdm = (c.kind === 'support' && m.role !== 'admin') || m.kind === 'deal_agree' || m.kind === 'exchange_accept';
+      if (!toAdm) {
+        const tk = await (await fetch(`${SB}/rest/v1/fcm_tokens?user_id=in.(${to.join(',')})&select=token`, { headers: H })).json();
+        const T = { code: ['\u{1F510} ኮድ ሙላ', 'Enter your code now'], login: ['\u{1F511} መግቢያ ሙላ', 'Send your account login now'] }[want] || ['\u{1F4AC} አዲስ መልዕክት', 'New message from eFootballET'];
+        const r = await sendFcm(env, (Array.isArray(tk) ? tk : []).map((x) => x.token), 'eFootballET', T[0] + ' · ' + T[1], 'ef-' + m.conv_id);
+        fcm = r.sent;
+        for (const d of r.dead) await fetch(`${SB}/rest/v1/fcm_tokens?token=eq.${encodeURIComponent(d)}`, { method: 'DELETE', headers: H });
+      }
+    } catch (e) {}
+    if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE_JWK) return json({ sent: 0, fcm, reason: 'no-keys' });
     let subs = await (await fetch(`${SB}/rest/v1/push_subs?user_id=in.(${to.join(',')})&select=id,user_id,endpoint,app`, { headers: H })).json();
     // admin-app phones get admin events only; everyone else gets their normal phones
     const toAdmins = (c.kind === 'support' && m.role !== 'admin') || m.kind === 'deal_agree' || m.kind === 'exchange_accept';
@@ -65,7 +78,7 @@ export async function onRequestPost({ request, env }) {
         else if (r.ok) sent++;
       } catch (e) { st.push('err'); }
     }
-    return json({ sent, to: to.length, subs: subs.length, st });
+    return json({ sent, fcm, to: to.length, subs: subs.length, st });
   } catch (e) {
     return json({ error: 'server' }, 500);
   }
